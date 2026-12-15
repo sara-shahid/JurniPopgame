@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Build & PWA generated outputs
+dist/
+dev-dist/
+
+# Environment variables (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# Temporary logs & local test artifacts
+tmp/
+*.log
+npm-debug.log*
+.DS_Store

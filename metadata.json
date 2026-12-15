@@ -1,0 +1,7 @@
+{
+  "name": "JurniPop — Gulzar Village",
+  "description": "JurniPop: Gulzar Village — A fun 2D story and puzzle adventure set in a sunny Pakistani village.",
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
