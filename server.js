@@ -49,6 +49,7 @@ function cleanEnvValue(raw, fallback = "") {
 
 const MONGODB_URI = cleanEnvValue(process.env.MONGODB_URI, "");
 const MONGODB_DB_NAME = cleanEnvValue(process.env.MONGODB_DB_NAME, "jurnipop") || "jurnipop";
+let activeMongoDbName = MONGODB_DB_NAME;
 const RAW_SESSION_SECRET = cleanEnvValue(process.env.SESSION_SECRET, "");
 if (IS_PRODUCTION && RAW_SESSION_SECRET.length < 32) {
   if (ENFORCE_FATAL_PRODUCTION_ENV) {
@@ -526,7 +527,7 @@ async function initDatabase() {
             lastDbDiagnostic.tlsHandshakeOk = true;
             lastDbDiagnostic.hint = "Connected to MongoDB.";
             lastDbDiagnostic.checkedAt = new Date().toISOString();
-            console.info(`[JurniPop] MongoDB heartbeat restored (${MONGODB_DB_NAME}).`);
+            console.info(`[JurniPop] MongoDB heartbeat restored (${activeMongoDbName}).`);
           }
         });
         client.on("serverHeartbeatFailed", (ev) => {
@@ -567,27 +568,76 @@ async function initDatabase() {
           throw firstErr;
         }
       }
-      lastDbDiagnostic.stage = "ping";
-      lastDbDiagnostic.tlsHandshakeOk = true;
-      const db = client.db(MONGODB_DB_NAME);
-      await db.command({ ping: 1 });
-      lastDbDiagnostic.stage = "indexes";
-      const nextCols = {
-        users: db.collection("users"),
-        progress: db.collection("player_progress"),
-        scores: db.collection("scores"),
-        leaderboard: db.collection("leaderboard_entries"),
-        challenges: db.collection("challenge_progress"),
+      const setupDbAndIndexes = async (dbName) => {
+        lastDbDiagnostic.stage = "ping";
+        lastDbDiagnostic.tlsHandshakeOk = true;
+        const db = client.db(dbName);
+        await db.command({ ping: 1 });
+        lastDbDiagnostic.stage = "indexes";
+        const candidateCols = {
+          users: db.collection("users"),
+          progress: db.collection("player_progress"),
+          scores: db.collection("scores"),
+          leaderboard: db.collection("leaderboard_entries"),
+          challenges: db.collection("challenge_progress"),
+        };
+        const requiredIndexes = [
+          { colName: "users", col: candidateCols.users, keys: { userId: 1 }, options: { unique: true } },
+          { colName: "users", col: candidateCols.users, keys: { usernameLower: 1 }, options: { unique: true } },
+          { colName: "player_progress", col: candidateCols.progress, keys: { playerId: 1 }, options: { unique: true } },
+          { colName: "leaderboard_entries", col: candidateCols.leaderboard, keys: { scope: 1, periodKey: 1, userId: 1 }, options: { unique: true } },
+          { colName: "leaderboard_entries", col: candidateCols.leaderboard, keys: { scope: 1, periodKey: 1, score: -1 }, options: {} },
+          { colName: "challenge_progress", col: candidateCols.challenges, keys: { userId: 1, periodKey: 1, challengeId: 1 }, options: { unique: true } },
+          { colName: "scores", col: candidateCols.scores, keys: { userId: 1, createdAt: -1 }, options: {} },
+        ];
+        lastDbDiagnostic.indexError = null;
+        for (const spec of requiredIndexes) {
+          try {
+            await spec.col.createIndex(spec.keys, spec.options);
+          } catch (idxErr) {
+            lastDbDiagnostic.indexError = {
+              collection: spec.colName,
+              keys: spec.keys,
+              options: spec.options,
+              code: idxErr?.code ?? null,
+              codeName: idxErr?.codeName ?? null,
+              message: redactMongoMessage(idxErr?.message || "createIndex failed"),
+            };
+            throw idxErr;
+          }
+        }
+        return candidateCols;
       };
-      await Promise.all([
-        nextCols.users.createIndex({ userId: 1 }, { unique: true }),
-        nextCols.users.createIndex({ usernameLower: 1 }, { unique: true }),
-        nextCols.progress.createIndex({ playerId: 1 }, { unique: true }),
-        nextCols.leaderboard.createIndex({ scope: 1, periodKey: 1, userId: 1 }, { unique: true }),
-        nextCols.leaderboard.createIndex({ scope: 1, periodKey: 1, score: -1 }),
-        nextCols.challenges.createIndex({ userId: 1, periodKey: 1, challengeId: 1 }, { unique: true }),
-        nextCols.scores.createIndex({ userId: 1, createdAt: -1 }),
-      ]);
+
+      activeMongoDbName = MONGODB_DB_NAME;
+      let nextCols;
+      try {
+        nextCols = await setupDbAndIndexes(activeMongoDbName);
+      } catch (dbErr) {
+        if (dbErr?.code === 13297 || dbErr?.codeName === "DatabaseDifferCase") {
+          const match = String(dbErr?.message || "").match(/already have:\s*\[([^\]]+)\]/i);
+          let matchedDbName = match?.[1] || null;
+          if (!matchedDbName) {
+            const listRes = await client.db().admin().listDatabases().catch(() => null);
+            const found = (listRes?.databases || []).find(
+              (d) => d?.name && d.name.toLowerCase() === MONGODB_DB_NAME.toLowerCase()
+            );
+            matchedDbName = found?.name || null;
+          }
+          if (matchedDbName && matchedDbName.toLowerCase() === MONGODB_DB_NAME.toLowerCase()) {
+            console.info(
+              `[JurniPop] MongoDB database already exists as "${matchedDbName}" (case-insensitive match for "${MONGODB_DB_NAME}"); using "${matchedDbName}" without dropping data.`
+            );
+            activeMongoDbName = matchedDbName;
+            nextCols = await setupDbAndIndexes(activeMongoDbName);
+          } else {
+            throw dbErr;
+          }
+        } else {
+          throw dbErr;
+        }
+      }
+
       mongoClient = client;
       cols = nextCols;
       dbStatus = "mongodb";
@@ -596,6 +646,10 @@ async function initDatabase() {
         stage: "connected",
         category: "connected",
         tlsHandshakeOk: true,
+        errorCode: null,
+        errorCodeName: null,
+        errorMessage: null,
+        indexError: null,
         hint: "Connected and pinged successfully.",
         checkedAt: new Date().toISOString(),
       };
@@ -604,7 +658,7 @@ async function initDatabase() {
         dbRetryTimer = null;
       }
       lastLoggedDbFailureKey = "";
-      console.info(`[JurniPop] Connected to MongoDB (${MONGODB_DB_NAME}).`);
+      console.info(`[JurniPop] Connected to MongoDB (${activeMongoDbName}).`);
     } catch (err) {
       if (mongoClient) {
         await mongoClient.close().catch(() => {});
@@ -618,6 +672,9 @@ async function initDatabase() {
         ...lastDbDiagnostic,
         category,
         tlsHandshakeOk: category === "tls_error" ? false : lastDbDiagnostic.tlsHandshakeOk,
+        errorCode: err?.code ?? null,
+        errorCodeName: err?.codeName ?? null,
+        errorMessage: rawMsg || null,
         hint: buildDiagnosticHint(category, rawMsg),
         checkedAt: new Date().toISOString(),
       };
@@ -629,6 +686,7 @@ async function initDatabase() {
       }
       if (lastLoggedDbFailureKey !== failureKey) {
         lastLoggedDbFailureKey = failureKey;
+        console.warn(`[JurniPop] MongoDB init failed at stage=${lastDbDiagnostic.stage} (${category}): ${rawMsg || "unreachable"}`);
         console.info("[JurniPop] Running in built-in in-memory + localStorage storage mode.");
       }
       scheduleDatabaseReconnect();
@@ -1339,13 +1397,17 @@ app.get("/api/health", async (_req, res) => {
       clusterHostIsAtlas: Boolean(lastDbDiagnostic.clusterHostIsAtlas),
       clusterNameMatchesJurnipop: Boolean(lastDbDiagnostic.clusterNameMatchesJurnipop),
       configuredDbName: cleanEnvValue(process.env.MONGODB_DB_NAME, "") || null,
-      effectiveDbName: MONGODB_DB_NAME,
+      effectiveDbName: activeMongoDbName,
       hasSessionSecret: Boolean(RAW_SESSION_SECRET),
       sessionSecretLength: RAW_SESSION_SECRET.length,
       sessionSecretConfigured: RAW_SESSION_SECRET.length >= 32,
       strictProductionEnv: ENFORCE_FATAL_PRODUCTION_ENV,
     },
     sessionSecretConfigured: RAW_SESSION_SECRET.length >= 32,
+    errorCode: lastDbDiagnostic.errorCode ?? null,
+    errorCodeName: lastDbDiagnostic.errorCodeName ?? null,
+    errorMessage: lastDbDiagnostic.errorMessage ?? null,
+    indexError: lastDbDiagnostic.indexError ?? null,
     hint: lastDbDiagnostic.hint,
     checkedAt: lastDbDiagnostic.checkedAt,
   };
@@ -1357,7 +1419,7 @@ app.get("/api/health", async (_req, res) => {
       apiAvailable: true,
       environment,
       database: MONGODB_URI ? (isConnecting ? "connecting" : "mongodb-unreachable") : "memory-fallback",
-      databaseName: MONGODB_DB_NAME,
+      databaseName: activeMongoDbName,
       databaseStatus: MONGODB_URI ? (isConnecting ? "connecting" : "disconnected") : "memory-fallback",
       fallbackActive: true,
       fallbackDatabase: "memory-fallback",
@@ -1368,7 +1430,7 @@ app.get("/api/health", async (_req, res) => {
     });
   }
   try {
-    await mongoClient.db(MONGODB_DB_NAME).command({ ping: 1 }, { maxTimeMS: 2500 });
+    await mongoClient.db(activeMongoDbName).command({ ping: 1 }, { maxTimeMS: 2500 });
     dbStatus = "mongodb";
     return res.status(200).json({
       status: "ok",
@@ -1376,7 +1438,7 @@ app.get("/api/health", async (_req, res) => {
       apiAvailable: true,
       environment,
       database: "mongodb",
-      databaseName: MONGODB_DB_NAME,
+      databaseName: activeMongoDbName,
       databaseStatus: "connected",
       mongodbConnected: true,
       title: "JurniPop — Gulzar Village",
@@ -1393,7 +1455,7 @@ app.get("/api/health", async (_req, res) => {
       apiAvailable: true,
       environment,
       database: "mongodb-unreachable",
-      databaseName: MONGODB_DB_NAME,
+      databaseName: activeMongoDbName,
       databaseStatus: "disconnected",
       fallbackActive: true,
       fallbackDatabase: "memory-fallback",
