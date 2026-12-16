@@ -111,7 +111,8 @@ class WorldHubSocketService {
     this.lastError = "";
     this.emitChange("status");
 
-    const socket = io("/", {
+    const socketOrigin = String(import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "") || "/";
+    const socket = io(socketOrigin, {
       path: "/socket.io",
       withCredentials: true,
       auth: this.buildAuthPayload(),

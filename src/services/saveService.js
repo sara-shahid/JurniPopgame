@@ -1,4 +1,4 @@
-import { getAuthToken } from "./apiClient.js";
+import { apiUrl, getAuthToken } from "./apiClient.js";
 import { migrateLegacySaveFields } from "../../server/gameRules.js";
 
 const STORAGE_PREFIX = "jurnipop_save_";
@@ -205,7 +205,7 @@ function buildAuthHeaders(extra = {}) {
 
 export async function checkBackendHealth() {
   try {
-    const res = await fetch("/api/health", { credentials: "include" });
+    const res = await fetch(apiUrl("/api/health"), { credentials: "include" });
     const data = await res.json().catch(() => null);
     if (res.ok && data) return data;
     if (data && data.apiAvailable) return data;
@@ -218,7 +218,7 @@ export async function checkBackendHealth() {
 export async function loadPlayerProgress(playerId) {
   const local = readLocalSave(playerId);
   try {
-    const res = await fetch(`/api/progress/${encodeURIComponent(playerId)}`, {
+    const res = await fetch(apiUrl(`/api/progress/${encodeURIComponent(playerId)}`), {
       credentials: "include",
       headers: buildAuthHeaders(),
     });
@@ -267,7 +267,7 @@ export async function savePlayerProgress(saveData) {
   writeLocalSave(stamped);
 
   try {
-    const res = await fetch("/api/progress/save", {
+    const res = await fetch(apiUrl("/api/progress/save"), {
       method: "POST",
       credentials: "include",
       headers: buildAuthHeaders({ "Content-Type": "application/json" }),
@@ -306,7 +306,7 @@ export async function syncPendingProgress(fallbackPlayerId = "") {
     return { synced: false };
   }
   try {
-    const res = await fetch("/api/progress/save", {
+    const res = await fetch(apiUrl("/api/progress/save"), {
       method: "POST",
       credentials: "include",
       headers: buildAuthHeaders({ "Content-Type": "application/json" }),
@@ -327,7 +327,7 @@ export async function syncPendingProgress(fallbackPlayerId = "") {
 export async function resetPlayerProgress(playerId) {
   clearLocalSave(playerId);
   try {
-    await fetch(`/api/progress/${encodeURIComponent(playerId)}`, {
+    await fetch(apiUrl(`/api/progress/${encodeURIComponent(playerId)}`), {
       method: "DELETE",
       credentials: "include",
       headers: buildAuthHeaders(),

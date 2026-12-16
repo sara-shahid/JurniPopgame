@@ -1,5 +1,7 @@
 // Client API Helper for Auth, Server-Validated Scoring, Leaderboards, Challenges & Cosmetic Shop
 
+const API_BASE = String(import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
+
 let inMemoryAuthToken = "";
 
 export function setAuthToken(token) {
@@ -8,6 +10,12 @@ export function setAuthToken(token) {
 
 export function getAuthToken() {
   return inMemoryAuthToken;
+}
+
+export function apiUrl(path) {
+  if (typeof path !== "string") return path;
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${API_BASE}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
 export async function apiFetch(url, options = {}) {
@@ -21,7 +29,7 @@ export async function apiFetch(url, options = {}) {
     headers["Content-Type"] = "application/json";
   }
 
-  const res = await fetch(url, {
+  const res = await fetch(apiUrl(url), {
     credentials: "include",
     ...options,
     headers,

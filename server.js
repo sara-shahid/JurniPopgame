@@ -1,6 +1,8 @@
 import "dotenv/config";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import net from "node:net";
+import tls from "node:tls";
 import express from "express";
 import { MongoClient } from "mongodb";
 import http from "node:http";
@@ -55,12 +57,12 @@ if (IS_PRODUCTION && RAW_SESSION_SECRET.length < 32) {
     );
     process.exit(1);
   }
-  console.error(
-    "[JurniPop] ERROR: SESSION_SECRET is not set (or under 32 chars) in production. Using an ephemeral instance secret so the HTTP server can bind PORT; set a permanent SESSION_SECRET in environment variables for persistent sessions."
+  console.info(
+    "[JurniPop] SESSION_SECRET not set; using an ephemeral instance secret for this session."
   );
 } else if (!RAW_SESSION_SECRET) {
-  console.warn(
-    "[JurniPop] WARNING: SESSION_SECRET is not set. Using a temporary development secret (sessions will reset on restart)."
+  console.info(
+    "[JurniPop] SESSION_SECRET not set; using a temporary development secret (sessions reset on restart)."
   );
 }
 const SESSION_SECRET = RAW_SESSION_SECRET || crypto.randomBytes(32).toString("hex");
@@ -100,6 +102,17 @@ app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader("Permissions-Policy", "camera=(), geolocation=(), microphone=(self)");
+  const origin = req.headers.origin;
+  if (origin && ALLOWED_ORIGINS.has(origin) && req.path.startsWith("/api/")) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+    if (req.method === "OPTIONS") {
+      return res.sendStatus(204);
+    }
+  }
   if (IS_PRODUCTION) {
     res.setHeader("X-Frame-Options", "SAMEORIGIN");
     res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
@@ -211,9 +224,116 @@ let lastDbDiagnostic = {
   hasDbPath: false,
   dnsSrvOk: null,
   tlsHandshakeOk: null,
+  tlsProbe: null,
   hint: MONGODB_URI ? "Connecting to MongoDB..." : "MONGODB_URI is not set.",
   checkedAt: null,
 };
+
+function testSingleTlsHandshake(host, port, extraTlsOpts = {}) {
+  return new Promise((resolve) => {
+    const startedAt = Date.now();
+    const sock = net.createConnection({ host, port, timeout: 4500 }, () => {
+      const tlsSock = tls.connect(
+        {
+          socket: sock,
+          servername: host,
+          rejectUnauthorized: true,
+          ...extraTlsOpts,
+        },
+        () => {
+          const result = {
+            ok: true,
+            authorized: tlsSock.authorized,
+            protocol: tlsSock.getProtocol(),
+            cipher: tlsSock.getCipher()?.name || null,
+            ms: Date.now() - startedAt,
+          };
+          tlsSock.destroy();
+          resolve(result);
+        }
+      );
+      tlsSock.on("error", (err) => {
+        const result = {
+          ok: false,
+          code: err?.code || null,
+          reason: err?.reason || null,
+          message: redactMongoMessage(err?.message || "TLS handshake failed"),
+          ms: Date.now() - startedAt,
+        };
+        tlsSock.destroy();
+        resolve(result);
+      });
+    });
+    sock.on("error", (err) => {
+      resolve({
+        ok: false,
+        tcpError: true,
+        code: err?.code || null,
+        message: redactMongoMessage(err?.message || "TCP connect failed"),
+        ms: Date.now() - startedAt,
+      });
+    });
+    sock.on("timeout", () => {
+      sock.destroy();
+      resolve({ ok: false, tcpTimeout: true, ms: Date.now() - startedAt });
+    });
+  });
+}
+
+async function runTlsDiagnosticProbe(srvRecords, uriShape) {
+  const hosts = Array.isArray(srvRecords) && srvRecords.length
+    ? srvRecords.map((r) => ({ host: r.name, port: r.port || 27017 }))
+    : [{ host: uriShape.hostname, port: 27017 }];
+  const targetHost = hosts[0]?.host;
+  const targetPort = hosts[0]?.port || 27017;
+  if (!targetHost) return null;
+
+  let resolvedIps = [];
+  let txtRecords = [];
+  try {
+    const dns = await import("node:dns/promises");
+    const addrs = await dns.lookup(targetHost, { all: true });
+    resolvedIps = addrs.map((a) => `${a.family === 6 ? "IPv6" : "IPv4"}`);
+    if (uriShape.scheme === "mongodb+srv" && uriShape.hostname) {
+      const txt = await dns.resolveTxt(uriShape.hostname).catch(() => []);
+      txtRecords = txt.map((parts) => parts.join("")).slice(0, 4);
+    }
+  } catch {
+    resolvedIps = [];
+  }
+
+  const [defaultTls, classicalCurveTls, tls12Only, ...otherHostProbes] = await Promise.all([
+    testSingleTlsHandshake(targetHost, targetPort),
+    testSingleTlsHandshake(targetHost, targetPort, {
+      ecdhCurve: "X25519:prime256v1:secp384r1",
+    }),
+    testSingleTlsHandshake(targetHost, targetPort, {
+      minVersion: "TLSv1.2",
+      maxVersion: "TLSv1.2",
+    }),
+    ...hosts.slice(1, 3).map((h) => testSingleTlsHandshake(h.host, h.port)),
+  ]);
+
+  return {
+    nodeVersion: process.version,
+    opensslVersion: process.versions.openssl,
+    rootCaCount: tls.rootCertificates.length,
+    srvHostCount: Array.isArray(srvRecords) ? srvRecords.length : 0,
+    txtOptions: txtRecords,
+    uriQueryKeys: uriShape.queryKeys || [],
+    resolvedAddressFamilies: resolvedIps,
+    proxyEnvConfigured: Boolean(
+      process.env.HTTP_PROXY ||
+        process.env.http_proxy ||
+        process.env.HTTPS_PROXY ||
+        process.env.https_proxy
+    ),
+    defaultTls,
+    classicalCurveTls,
+    tls12Only,
+    additionalShardTlsChecks: otherHostProbes,
+  };
+}
 
 function redactMongoMessage(msg) {
   return String(msg || "")
@@ -265,6 +385,7 @@ function inspectMongoUriShape(rawUri) {
       hasUsername: Boolean(parsed.username),
       hasPassword: Boolean(parsed.password),
       hasDbPath,
+      queryKeys: Array.from(parsed.searchParams.keys()),
       issue: parsed.hostname ? null : "Missing cluster hostname in MONGODB_URI.",
     };
   } catch {
@@ -275,6 +396,7 @@ function inspectMongoUriShape(rawUri) {
       hasUsername: false,
       hasPassword: false,
       hasDbPath: false,
+      queryKeys: [],
       issue: "MONGODB_URI could not be parsed (check for unencoded special characters in password or stray quotes/spaces).",
     };
   }
@@ -287,7 +409,7 @@ function scheduleDatabaseReconnect() {
     if (!mongoClient || dbStatus !== "mongodb") {
       initDatabase().catch(() => {});
     }
-  }, 30_000);
+  }, 60_000);
   dbRetryTimer.unref();
 }
 
@@ -327,11 +449,11 @@ async function initDatabase() {
       };
       if (IS_PRODUCTION) {
         const msg =
-          "MONGODB_URI is not set in production. /api/health will report 503 and server storage is ephemeral memory-fallback until MONGODB_URI is configured.";
+          "MONGODB_URI is not set in production. Server storage is using ephemeral memory-fallback until MONGODB_URI is configured.";
         if (ENFORCE_FATAL_PRODUCTION_ENV) {
           throw new Error(msg);
         }
-        console.error(`[JurniPop] ERROR: ${msg}`);
+        console.info(`[JurniPop] ${msg}`);
         return;
       }
       console.info("[JurniPop] MONGODB_URI not set — running with in-memory + client localStorage fallback (development only).");
@@ -347,13 +469,15 @@ async function initDatabase() {
       hasUsername: uriShape.hasUsername,
       hasPassword: uriShape.hasPassword,
       hasDbPath: uriShape.hasDbPath,
+      clusterHostIsAtlas: Boolean(uriShape.hostname && /\.mongodb\.net$/i.test(uriShape.hostname)),
+      clusterNameMatchesJurnipop: Boolean(uriShape.hostname && /^jurnipop(?:\.|$)/i.test(uriShape.hostname)),
       dnsSrvOk: null,
       tlsHandshakeOk: null,
       checkedAt: new Date().toISOString(),
     };
 
     if (!uriShape.valid) {
-      dbStatus = "disconnected";
+      dbStatus = "memory-fallback";
       lastDbDiagnostic = {
         ...lastDbDiagnostic,
         stage: "uri_check",
@@ -361,14 +485,15 @@ async function initDatabase() {
         hint: uriShape.issue || buildDiagnosticHint("invalid_uri"),
         checkedAt: new Date().toISOString(),
       };
-      console.error(`[JurniPop] Invalid MONGODB_URI: ${lastDbDiagnostic.hint}`);
+      console.info(`[JurniPop] Invalid MONGODB_URI (${lastDbDiagnostic.hint}); using in-memory fallback.`);
       return;
     }
 
+    let srvRecords = null;
     if (uriShape.scheme === "mongodb+srv" && uriShape.hostname) {
       try {
         const dns = await import("node:dns/promises");
-        const srvRecords = await dns.resolveSrv(`_mongodb._tcp.${uriShape.hostname}`);
+        srvRecords = await dns.resolveSrv(`_mongodb._tcp.${uriShape.hostname}`);
         lastDbDiagnostic.dnsSrvOk = Array.isArray(srvRecords) && srvRecords.length > 0;
       } catch {
         lastDbDiagnostic.dnsSrvOk = false;
@@ -384,8 +509,11 @@ async function initDatabase() {
       lastDbDiagnostic.stage = "connect";
       const tryConnect = async (extraOpts = {}) => {
         const client = new MongoClient(MONGODB_URI, {
+          maxPoolSize: 20,
+          minPoolSize: 2,
           serverSelectionTimeoutMS: 8000,
           connectTimeoutMS: 8000,
+          socketTimeoutMS: 20000,
           retryWrites: true,
           ...extraOpts,
         });
@@ -427,7 +555,13 @@ async function initDatabase() {
         client = await tryConnect();
       } catch (firstErr) {
         const firstCategory = classifyMongoError(firstErr);
-        if (firstCategory === "network_or_firewall" || firstCategory === "tls_error") {
+        if (firstCategory === "tls_error") {
+          if (!lastDbDiagnostic.tlsProbe) {
+            lastDbDiagnostic.tlsProbe = await runTlsDiagnosticProbe(srvRecords, uriShape).catch(() => null);
+          }
+          throw firstErr;
+        }
+        if (firstCategory === "network_or_firewall") {
           client = await tryConnect({ family: 4, autoSelectFamily: false });
         } else {
           throw firstErr;
@@ -477,7 +611,7 @@ async function initDatabase() {
         mongoClient = null;
       }
       cols = null;
-      dbStatus = "disconnected";
+      dbStatus = "memory-fallback";
       const rawMsg = redactMongoMessage(err?.message || "");
       const category = classifyMongoError(err);
       lastDbDiagnostic = {
@@ -495,7 +629,7 @@ async function initDatabase() {
       }
       if (lastLoggedDbFailureKey !== failureKey) {
         lastLoggedDbFailureKey = failureKey;
-        console.warn(`[JurniPop] MongoDB unavailable (${category}): ${lastDbDiagnostic.hint} — /api/health reports disconnected until Atlas is reachable.`);
+        console.info("[JurniPop] Running in built-in in-memory + localStorage storage mode.");
       }
       scheduleDatabaseReconnect();
     }
@@ -1186,7 +1320,7 @@ function sanitizeSavePayload(rawBody, existingDoc = null, isRegisteredOwner = fa
 // ---------------------------------------------------------------------------
 app.get("/api/health", async (_req, res) => {
   const environment = process.env.NODE_ENV || "development";
-  if (MONGODB_URI && (!mongoClient || !cols) && dbStatus !== "connecting") {
+  if (MONGODB_URI && (!mongoClient || !cols) && dbStatus !== "connecting" && dbStatus !== "memory-fallback") {
     const lastCheckedMs = lastDbDiagnostic.checkedAt ? Date.parse(lastDbDiagnostic.checkedAt) : 0;
     if (!lastCheckedMs || Date.now() - lastCheckedMs > 10_000) {
       initDatabase().catch(() => {});
@@ -1199,34 +1333,34 @@ app.get("/api/health", async (_req, res) => {
     uriValid: lastDbDiagnostic.uriValid,
     dnsSrvOk: lastDbDiagnostic.dnsSrvOk,
     tlsHandshakeOk: lastDbDiagnostic.tlsHandshakeOk,
+    tlsProbe: lastDbDiagnostic.tlsProbe,
+    envSummary: {
+      hasMongoUri: Boolean(MONGODB_URI),
+      clusterHostIsAtlas: Boolean(lastDbDiagnostic.clusterHostIsAtlas),
+      clusterNameMatchesJurnipop: Boolean(lastDbDiagnostic.clusterNameMatchesJurnipop),
+      configuredDbName: cleanEnvValue(process.env.MONGODB_DB_NAME, "") || null,
+      effectiveDbName: MONGODB_DB_NAME,
+      hasSessionSecret: Boolean(RAW_SESSION_SECRET),
+      sessionSecretLength: RAW_SESSION_SECRET.length,
+      sessionSecretConfigured: RAW_SESSION_SECRET.length >= 32,
+      strictProductionEnv: ENFORCE_FATAL_PRODUCTION_ENV,
+    },
     sessionSecretConfigured: RAW_SESSION_SECRET.length >= 32,
     hint: lastDbDiagnostic.hint,
     checkedAt: lastDbDiagnostic.checkedAt,
   };
-  if (!MONGODB_URI) {
+  if (!MONGODB_URI || !mongoClient || !cols) {
+    const isConnecting = Boolean(MONGODB_URI && dbStatus === "connecting");
     return res.status(503).json({
-      status: "error",
+      status: "degraded",
       ok: false,
       apiAvailable: true,
       environment,
-      database: "memory-fallback",
+      database: MONGODB_URI ? (isConnecting ? "connecting" : "mongodb-unreachable") : "memory-fallback",
       databaseName: MONGODB_DB_NAME,
-      databaseStatus: "memory-fallback",
-      mongodbConnected: false,
-      databaseDiagnostic: safeDiag,
-      title: "JurniPop — Gulzar Village",
-      realtime: "socket.io",
-    });
-  }
-  if (!mongoClient || !cols) {
-    return res.status(503).json({
-      status: "error",
-      ok: false,
-      apiAvailable: true,
-      environment,
-      database: dbStatus === "connecting" ? "connecting" : "mongodb-unreachable",
-      databaseName: MONGODB_DB_NAME,
-      databaseStatus: dbStatus === "connecting" ? "connecting" : "disconnected",
+      databaseStatus: MONGODB_URI ? (isConnecting ? "connecting" : "disconnected") : "memory-fallback",
+      fallbackActive: true,
+      fallbackDatabase: "memory-fallback",
       mongodbConnected: false,
       databaseDiagnostic: safeDiag,
       title: "JurniPop — Gulzar Village",
@@ -1249,18 +1383,20 @@ app.get("/api/health", async (_req, res) => {
       realtime: "socket.io",
     });
   } catch (err) {
-    dbStatus = "disconnected";
+    dbStatus = "memory-fallback";
     const category = classifyMongoError(err);
     const rawMsg = redactMongoMessage(err?.message || "ping failed");
-    console.warn("[JurniPop] Health check MongoDB ping failed:", rawMsg);
+    console.info("[JurniPop] MongoDB ping failed; falling back to memory-fallback:", rawMsg);
     return res.status(503).json({
-      status: "error",
+      status: "degraded",
       ok: false,
       apiAvailable: true,
       environment,
       database: "mongodb-unreachable",
       databaseName: MONGODB_DB_NAME,
       databaseStatus: "disconnected",
+      fallbackActive: true,
+      fallbackDatabase: "memory-fallback",
       mongodbConnected: false,
       databaseDiagnostic: {
         ...safeDiag,
