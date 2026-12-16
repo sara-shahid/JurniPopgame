@@ -20,7 +20,7 @@ export const LEVEL_1_GULZAR = {
   missionSpawns: {
     1: { x: 220, y: 900 },
     2: { x: 1180, y: 860 },
-    3: { x: 1420, y: 1430 },
+    3: { x: 1360, y: 1420 },
   },
   ambientDarkness: { active: false, alpha: 0 },
 
@@ -51,7 +51,7 @@ export const LEVEL_1_GULZAR = {
     { id: "b1_carpenter_workshop", name: "Woodworker's Shop", archStyle: "workshop_gable", x: 1340, y: 160, w: 380, h: 260, roofColor: "#8C583A", roofTrim: "#DFC498", floorTexture: "tile_interior_floor" },
     { id: "b1_bano_store", name: "Bano's Market Shop", archStyle: "chhaumri", doorSide: "south", x: 1500, y: 510, w: 320, h: 230, roofColor: "#C89F72", roofTrim: "#8B5E34", floorTexture: "tile_interior_floor" },
     { id: "b1_old_ivy_house", name: "Old Ivy Courtyard", archStyle: "haveli_courtyard", windowLit: true, x: 2060, y: 450, w: 360, h: 290, roofColor: "#5E7347", roofTrim: "#E8B45B", floorTexture: "tile_interior_floor" },
-    { id: "b1_tea_cottage", name: "Riverside Clinic", archStyle: "chhaumri", doorSide: "north", windowLit: true, x: 1420, y: 1480, w: 340, h: 210, roofColor: "#BA8E5F", roofTrim: "#734B26", floorTexture: "tile_interior_floor" },
+    { id: "b1_tea_cottage", name: "Riverside Clinic", archStyle: "chhaumri", doorSide: "north", windowLit: true, x: 1420, y: 1430, w: 340, h: 210, roofColor: "#BA8E5F", roofTrim: "#734B26", floorTexture: "tile_interior_floor" },
   ],
 
   walls: [
@@ -81,16 +81,24 @@ export const LEVEL_1_GULZAR = {
     { x: 1340, y: 400, w: 140, h: 20, color: "#7C5838" },
     { x: 1580, y: 400, w: 140, h: 20, color: "#7C5838" },
 
-    // Riverside Relief Post (north door x: 1540..1640)
-    { x: 1420, y: 1670, w: 340, h: 20, color: "#7C5838" },
-    { x: 1420, y: 1480, w: 20, h: 210, color: "#7C5838" },
-    { x: 1740, y: 1480, w: 20, h: 210, color: "#7C5838" },
-    { x: 1420, y: 1480, w: 120, h: 20, color: "#7C5838" },
-    { x: 1640, y: 1480, w: 120, h: 20, color: "#7C5838" },
+    // Old Ivy Courtyard walls (south door x: 2120..2210; interior partition meeting secret wall)
+    { x: 2060, y: 450, w: 360, h: 20, color: "#5E7347" },
+    { x: 2060, y: 450, w: 20, h: 290, color: "#5E7347" },
+    { x: 2400, y: 450, w: 20, h: 290, color: "#5E7347" },
+    { x: 2060, y: 720, w: 60, h: 20, color: "#5E7347" },
+    { x: 2210, y: 720, w: 210, h: 20, color: "#5E7347" },
+    { x: 2230, y: 580, w: 20, h: 160, color: "#5E7347" },
+
+    // Riverside Relief Post (north door x: 1540..1640, generous 84px rear path y: 1640..1724)
+    { x: 1420, y: 1620, w: 340, h: 20, color: "#7C5838" },
+    { x: 1420, y: 1430, w: 20, h: 210, color: "#7C5838" },
+    { x: 1740, y: 1430, w: 20, h: 210, color: "#7C5838" },
+    { x: 1420, y: 1430, w: 120, h: 20, color: "#7C5838" },
+    { x: 1640, y: 1430, w: 120, h: 20, color: "#7C5838" },
   ],
 
   secretWalls: [
-    { id: "l1_ivy_cache_wall", x: 2240, y: 460, w: 20, h: 120, color: "#5E7347", label: "Ivy Garden Secret Wall", optionalChallengeId: "opt_l1_fanoos_chalk" },
+    { id: "l1_ivy_cache_wall", x: 2240, y: 525, w: 20, h: 110, color: "#5E7347", label: "Ivy Garden Secret Wall", optionalChallengeId: "opt_l1_fanoos_chalk" },
   ],
 
   doors: [],
@@ -286,7 +294,7 @@ export const LEVEL_1_GULZAR = {
   ],
 
   // Bicycle (Mission 3)
-  bicycle: { id: "l1_teal_bike", x: 1340, y: 1470, label: "Teal Village Bike" },
+  bicycle: { id: "l1_teal_bike", x: 1340, y: 1455, label: "Teal Village Bike" },
 
   missionItems: [
     {
@@ -294,7 +302,7 @@ export const LEVEL_1_GULZAR = {
       missionId: 1,
       x: 355,
       y: 775,
-      texture: "tea_parcel",
+      texture: "bread_basket",
       label: "Bread Basket",
     },
     {
@@ -346,8 +354,8 @@ export const LEVEL_1_GULZAR = {
       missingItemMsg: "Pick up the Herbal Tea Basket in North Square Alley near Woodworker's Shop first!",
       x: 1660,
       y: 755,
-      texture: "chai_stall",
-      doneTexture: "chai_stall",
+      texture: "bano_shop_stall",
+      doneTexture: "bano_shop_stall",
       sound: "bloom",
       verb: "Give Herbs",
       label: "Bano's Market Shop",
@@ -420,7 +428,7 @@ export const LEVEL_1_GULZAR = {
       id: "l1_clinic_dropoff",
       missionId: 3,
       x: 1590,
-      y: 1445,
+      y: 1405,
       texture: "beacon_post",
       doneTexture: "beacon_post_lit",
       sound: "beacon",
@@ -445,7 +453,7 @@ export const LEVEL_1_GULZAR = {
     { id: "npc_amina_l1", name: "Nurse Amina · آمنہ", x: 310, y: 640, texture: "npc_amina", dialogueText: "Good morning! Push the Tea & Sugar Box onto its yellow mark, take the Bread Basket to Gulzar Chai Stall, take the Herbal Tea Basket to Bano's Market Shop, then ring the Square Market Bell [E]!" },
     { id: "npc_hamza_l1", name: "Artist Hamza · حمزہ", x: 1170, y: 860, texture: "npc_child", dialogueText: "Mischief-makers scattered two paint patterns for our Truck-Art Arch! Check outside Woodworker's Shop and sneak into Olive Grove [Shift]/[Q], then tap the Arch [E] to turn the painted tiles upright!" },
     { id: "npc_karim_l1", name: "Woodworker Karim · کریم", x: 1530, y: 340, texture: "npc_worker", dialogueText: "Morning rush filled Market Road with rickshaws and carts! You can always slip through our quiet Prayer Hall Alley behind the shops." },
-    { id: "npc_sign_l1", name: "Medic Tariq", x: 1620, y: 1560, texture: "npc_elder", dialogueText: "Riverside Clinic needs medicine right away! Pick up the Clinic Medicine Box outside Amina's Bakery, hop on the Teal Village Bike [E], and ride safely here!" },
+    { id: "npc_sign_l1", name: "Medic Tariq", x: 1620, y: 1525, texture: "npc_elder", dialogueText: "Riverside Clinic needs medicine right away! Pick up the Clinic Medicine Box outside Amina's Bakery, hop on the Teal Village Bike [E], and ride safely here!" },
   ],
 
   clues: [
@@ -453,7 +461,7 @@ export const LEVEL_1_GULZAR = {
     { id: "m1_house_door_note", missionId: 1, x: 350, y: 760, texture: "clue_scroll" },
     { id: "m1b_pinwheel_note", missionId: 2, x: 1030, y: 710, texture: "clue_scroll" },
     { id: "m1b_kite_ribbon", missionId: 2, x: 1750, y: 690, texture: "clue_footprint" },
-    { id: "m1c_tea_order", missionId: 3, x: 1510, y: 1450, texture: "clue_scroll" },
+    { id: "m1c_tea_order", missionId: 3, x: 1510, y: 1405, texture: "clue_scroll" },
     { id: "m1c_trail_sign", missionId: 3, x: 1295, y: 500, texture: "clue_scroll" },
   ],
 
@@ -465,7 +473,7 @@ export const LEVEL_1_GULZAR = {
 
   fragments: [
     { id: "frag_l1_1", x: 220, y: 310 },
-    { id: "frag_l1_2", x: 1750, y: 1580 },
+    { id: "frag_l1_2", x: 1705, y: 1515 },
     { id: "frag_l1_3", x: 2320, y: 550 },
   ],
 
@@ -491,7 +499,7 @@ export const LEVEL_1_GULZAR = {
 
   chests: [
     { id: "chest_l1_ivy", x: 2330, y: 590, coins: 35, label: "Ivy Courtyard Chest" },
-    { id: "chest_l1_tea", x: 1690, y: 1580, coins: 30, label: "Tea Garden Chest" },
+    { id: "chest_l1_tea", x: 1690, y: 1575, coins: 30, label: "Tea Garden Chest" },
     { id: "chest_l1_noor", x: 880, y: 240, coins: 30, label: "Prayer Hall Gift Box" },
   ],
 
@@ -515,7 +523,7 @@ export const LEVEL_1_GULZAR = {
 
   signboards: [
     { x: 1105, y: 685, text: "گلزار چوک · Gulzar Bazaar Square" },
-    { x: 1590, y: 1465, text: "طبی امداد · Riverside Clinic" },
+    { x: 1590, y: 1418, text: "طبی امداد · Riverside Clinic" },
     { x: 2380, y: 810, text: "پتنگ پہاڑیاں -> Kite Hills" },
   ],
 
@@ -526,6 +534,9 @@ export const LEVEL_1_GULZAR = {
     { x: 1050, y: 860, texture: "garden_fountain" }, { x: 1380, y: 920, texture: "village_bench" },
     { x: 960, y: 1040, texture: "village_lamp" }, { x: 1420, y: 1040, texture: "village_lamp" },
     { x: 1050, y: 1310, texture: "watermill_base" },
-    { x: 780, y: 780, texture: "chai_stall" }, { x: 1410, y: 785, texture: "chai_stall" },
+    { x: 1390, y: 455, texture: "truck_art_easel" },
+    { x: 280, y: 620, texture: "gulzar_matka_stand" },
+    { x: 980, y: 740, texture: "gulzar_planter" },
+    { x: 1400, y: 740, texture: "gulzar_planter" },
   ],
 };

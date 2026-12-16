@@ -90,6 +90,7 @@ export default function GameView({
     maxLives: initialMaxLives,
     rescueKeys: saveData?.rescueKeys || 0,
     companionMode: saveData?.companionMode || "companion",
+    stuckHintActive: false,
   });
   const [conversation, setConversation] = useState(null);
   const [lastConversation, setLastConversation] = useState(null);

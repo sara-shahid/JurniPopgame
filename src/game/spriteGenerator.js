@@ -2551,6 +2551,20 @@ export function generateGameTextures(scene, avatarCfg = null) {
     x2.arc(28, 24, 5, 0, Math.PI * 2);
     x2.fill();
     registerCanvas(scene, "crystal_machine_lit", c2);
+
+    // Intermediate Melted Housing for Step 1 of Sky-Lift Machine (M15)
+    const { canvas: cMelt, ctx: mCtx } = makeCanvas(56, 56);
+    fillRoundRect(mCtx, 8, 12, 40, 34, 8, "#7D6249", "#E8B45B", 2);
+    fillRoundRect(mCtx, 14, 18, 28, 22, 5, "#4E3C2D", "#C56B4B", 1.4);
+    mCtx.fillStyle = "#FFAD5B";
+    mCtx.beginPath();
+    mCtx.arc(28, 29, 7, 0, Math.PI * 2);
+    mCtx.fill();
+    mCtx.fillStyle = "#FFF4CE";
+    mCtx.beginPath();
+    mCtx.arc(28, 29, 3.2, 0, Math.PI * 2);
+    mCtx.fill();
+    registerCanvas(scene, "crystal_machine_melted", cMelt);
   }
   {
     // Broken Bridge Gap Marker (88x56)
@@ -3239,6 +3253,26 @@ export function generateGameTextures(scene, avatarCfg = null) {
     tCtx.fillRect(11, 12, 8, 6);
     registerCanvas(scene, "tea_parcel", cT);
 
+    // Woven Bread Basket with warm naans (34x32)
+    const { canvas: cBr, ctx: brCtx } = makeCanvas(34, 32);
+    fillRoundRect(brCtx, 4, 10, 26, 16, 6, "#C89554", "#6B421E", 1.8);
+    brCtx.fillStyle = "#E8B45B";
+    brCtx.beginPath();
+    brCtx.ellipse(13, 14, 5.5, 4, -0.2, 0, Math.PI * 2);
+    brCtx.ellipse(21, 14, 5.5, 4, 0.2, 0, Math.PI * 2);
+    brCtx.fill();
+    brCtx.fillStyle = "#FFF4CE";
+    brCtx.beginPath();
+    brCtx.arc(17, 11, 3.8, 0, Math.PI * 2);
+    brCtx.fill();
+    brCtx.strokeStyle = "#8C583A";
+    brCtx.lineWidth = 1.2;
+    brCtx.beginPath();
+    brCtx.moveTo(8, 21);
+    brCtx.lineTo(26, 21);
+    brCtx.stroke();
+    registerCanvas(scene, "bread_basket", cBr);
+
     const { canvas: cC, ctx: coCtx } = makeCanvas(28, 28);
     fillRoundRect(coCtx, 6, 8, 14, 14, 3, "#F4EBDD", "#5C3D28", 1.5);
     coCtx.fillStyle = "#6E3F24";
@@ -3284,6 +3318,107 @@ export function generateGameTextures(scene, avatarCfg = null) {
     ctx.arc(43, 43, 7, 0, Math.PI * 2);
     ctx.fill();
     registerCanvas(scene, "windmill_hub", canvas);
+
+    // Hill Windmill Rotor & Timber Sails (96x96)
+    const { canvas: cWm, ctx: wmCtx } = makeCanvas(96, 96);
+    drawHumanShadow(wmCtx, 48, 56, 28, 16);
+    for (let i = 0; i < 4; i++) {
+      const ang = (i * Math.PI) / 2 + 0.35;
+      wmCtx.save();
+      wmCtx.translate(48, 48);
+      wmCtx.rotate(ang);
+      fillRoundRect(wmCtx, 6, -6, 36, 12, 3, "#F4EBDD", "#5C3D28", 1.8);
+      wmCtx.fillStyle = "#3E7180";
+      wmCtx.fillRect(14, -4, 10, 8);
+      wmCtx.fillStyle = "#E8B45B";
+      wmCtx.fillRect(28, -4, 8, 8);
+      wmCtx.restore();
+    }
+    fillRoundRect(wmCtx, 36, 36, 24, 24, 12, "#C56B4B", "#2A1E17", 2);
+    wmCtx.fillStyle = "#FFE59E";
+    wmCtx.beginPath();
+    wmCtx.arc(48, 48, 5.5, 0, Math.PI * 2);
+    wmCtx.fill();
+    registerCanvas(scene, "hill_windmill_tower", cWm);
+  }
+
+  {
+    // Bano's Painted Herb & Cloth Shop Counter (76x54)
+    const { canvas: cBs, ctx: bsCtx } = makeCanvas(76, 54);
+    drawHumanShadow(bsCtx, 38, 42, 32, 10);
+    fillRoundRect(bsCtx, 8, 18, 60, 26, 5, "#8C583A", "#3B2416", 1.8);
+    fillRoundRect(bsCtx, 6, 8, 64, 16, 5, "#3E7180", "#1E3046", 1.8);
+    for (let i = 0; i < 5; i++) {
+      bsCtx.fillStyle = i % 2 === 0 ? "#FFE59E" : "#F4EBDD";
+      bsCtx.fillRect(10 + i * 12, 10, 6, 12);
+    }
+    [
+      [20, 31, "#C56B4B"],
+      [34, 31, "#8AD66B"],
+      [48, 31, "#E8B45B"],
+      [58, 31, "#76C7D8"],
+    ].forEach(([jx, jy, col]) => {
+      bsCtx.fillStyle = col;
+      bsCtx.beginPath();
+      bsCtx.arc(jx, jy, 4.5, 0, Math.PI * 2);
+      bsCtx.fill();
+    });
+    registerCanvas(scene, "bano_shop_stall", cBs);
+
+    // Gulzar Truck-Art Workshop Easel Board (54x52)
+    const { canvas: cTa, ctx: taCtx } = makeCanvas(54, 52);
+    drawHumanShadow(taCtx, 27, 43, 18, 6);
+    taCtx.strokeStyle = "#5C3D28";
+    taCtx.lineWidth = 3;
+    taCtx.beginPath();
+    taCtx.moveTo(15, 44);
+    taCtx.lineTo(25, 10);
+    taCtx.lineTo(39, 44);
+    taCtx.stroke();
+    fillRoundRect(taCtx, 11, 10, 32, 24, 4, "#F4EBDD", "#C56B4B", 2);
+    taCtx.fillStyle = "#3E7180";
+    taCtx.fillRect(14, 13, 26, 7);
+    taCtx.fillStyle = "#E8B45B";
+    taCtx.beginPath();
+    taCtx.arc(27, 25, 5.5, 0, Math.PI * 2);
+    taCtx.fill();
+    taCtx.fillStyle = "#F06478";
+    taCtx.beginPath();
+    taCtx.arc(27, 25, 2.5, 0, Math.PI * 2);
+    taCtx.fill();
+    registerCanvas(scene, "truck_art_easel", cTa);
+
+    // Orchard Mango Tree with golden hanging mangoes (72x78)
+    const { canvas: cMg, ctx: mgCtx } = makeCanvas(72, 78);
+    drawHumanShadow(mgCtx, 36, 65, 22, 8);
+    fillRoundRect(mgCtx, 30, 44, 12, 22, 4, "#7C5233", "#3E2616", 1.6);
+    [
+      [36, 30, 22, "#2F6B3B"],
+      [23, 35, 14, "#3A7D44"],
+      [49, 35, 14, "#3A7D44"],
+      [36, 22, 16, "#4D9452"],
+    ].forEach(([cx, cy, r, col]) => {
+      mgCtx.fillStyle = col;
+      mgCtx.beginPath();
+      mgCtx.arc(cx, cy, r, 0, Math.PI * 2);
+      mgCtx.fill();
+    });
+    [
+      [25, 38],
+      [44, 34],
+      [35, 42],
+      [29, 25],
+      [46, 24],
+    ].forEach(([mx, my]) => {
+      mgCtx.fillStyle = "#FFB74D";
+      mgCtx.beginPath();
+      mgCtx.ellipse(mx, my, 3.6, 4.8, 0.25, 0, Math.PI * 2);
+      mgCtx.fill();
+      mgCtx.strokeStyle = "#9C5214";
+      mgCtx.lineWidth = 1;
+      mgCtx.stroke();
+    });
+    registerCanvas(scene, "orchard_mango_tree", cMg);
   }
   {
     // Wilted vs Bloomed Garden Plot (88x62)

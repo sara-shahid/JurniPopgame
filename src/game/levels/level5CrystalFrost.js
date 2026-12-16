@@ -189,10 +189,9 @@ export const LEVEL_5_CRYSTAL_FROST = {
     { x: 0, y: 36, w: 36, h: 1688, color: "#4D697D" },
     { x: 2524, y: 36, w: 36, h: 1688, color: "#4D697D" },
 
-    // Crystal Cave Southern Wall (door gap x: 1455..1565 sealed by frostDoor; East Warm-Spring Tunnel exit x: 2220..2320)
+    // Crystal Cave Southern Wall (door gap x: 1455..1565 sealed by frostDoor; sealed east edge up to x=2400)
     { x: 1320, y: 760, w: 135, h: 24, color: "#3D4E60" },
-    { x: 1565, y: 760, w: 655, h: 24, color: "#3D4E60" },
-    { x: 2320, y: 760, w: 80, h: 24, color: "#3D4E60" },
+    { x: 1565, y: 760, w: 835, h: 24, color: "#3D4E60" },
     { x: 1320, y: 140, w: 24, h: 644, color: "#3D4E60" },
     { x: 2376, y: 140, w: 24, h: 644, color: "#3D4E60" },
     // Interior partition framing Warm-Spring Secret Wall (gap y: 420..580)
@@ -249,7 +248,7 @@ export const LEVEL_5_CRYSTAL_FROST = {
       x: 1840,
       y: 1120,
       texture: "crystal_machine",
-      doneTexture: "crystal_machine",
+      doneTexture: "crystal_machine_melted",
       requiresFanoos: true,
       requiresItem: "m15_thermal_pack",
       missingItemMsg: "Pick up the Warmth Pack behind Crystal Cave's Warm Cave Secret Wall [F] first!",
@@ -271,7 +270,7 @@ export const LEVEL_5_CRYSTAL_FROST = {
       sound: "switch",
       verb: "Fit Gear",
       label: "Sky-Lift Machine (2: Fit Gear)",
-      doneToast: "Drive Gear fitted! Now turn on the Sky-Lift Core [E]!",
+      doneToast: "Drive Gear fitted! Now turn on power for the Sky-Lift Machine [E]!",
     },
     {
       id: "l5_machine_core",
@@ -400,5 +399,7 @@ export const LEVEL_5_CRYSTAL_FROST = {
     { x: 1020, y: 540, texture: "pine_tree_snow" }, { x: 1420, y: 1360, texture: "snow_boulder" },
     { x: 1760, y: 1080, texture: "snow_boulder" }, { x: 1940, y: 960, texture: "snow_boulder" },
     { x: 2240, y: 820, texture: "snow_boulder" }, { x: 1960, y: 1480, texture: "pine_tree_snow" },
+    { x: 1620, y: 310, texture: "ice_crystal_a" }, { x: 1980, y: 300, texture: "ice_crystal_b" },
+    { x: 460, y: 660, texture: "ice_crystal_a" }, { x: 960, y: 660, texture: "ice_crystal_b" },
   ],
 };

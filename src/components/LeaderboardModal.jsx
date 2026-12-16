@@ -206,7 +206,7 @@ export default function LeaderboardModal({ currentUser, onClose }) {
                           </>
                         ) : (
                           <td className="px-4 py-3 text-right font-mono tabular-nums text-[#3E7180]">
-                            {tab === "weekly" ? `${row.runs || 0} runs` : `${row.completedMissions || 0}/18`}
+                            {tab === "weekly" ? `${row.runs || 0} games` : `${row.completedMissions || 0}/18`}
                           </td>
                         )}
                       </tr>

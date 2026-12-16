@@ -304,6 +304,9 @@ export class BazaarScene extends Phaser.Scene {
     }
 
     this.lastProgressAt = this.time?.now || 0;
+    this.safeGroundHistory = [{ x: this.spawnPos.x, y: this.spawnPos.y }];
+    this.stuckProbe = { x: this.spawnPos.x, y: this.spawnPos.y, elapsed: 0 };
+    this.stuckHintActive = false;
     this.sceneReady = true;
     this.saveCheckpointState();
     this.pushHudUpdate(true);
@@ -1103,6 +1106,8 @@ export class BazaarScene extends Phaser.Scene {
       tidepool_rock: { w: 32, h: 20, offsetY: 6 },
       ice_crystal_a: { w: 26, h: 18, offsetY: 6 },
       ice_crystal_b: { w: 26, h: 18, offsetY: 6 },
+      truck_art_easel: { w: 28, h: 18, offsetY: 12 },
+      orchard_mango_tree: { w: 30, h: 22, offsetY: 20 },
     };
     const propList = [
       ...(this.levelCfg.pillars || []),
@@ -1111,7 +1116,8 @@ export class BazaarScene extends Phaser.Scene {
         const isTree =
           sc.texture === "pine_tree" ||
           sc.texture === "pine_tree_snow" ||
-          sc.texture === "olive_tree";
+          sc.texture === "olive_tree" ||
+          sc.texture === "orchard_mango_tree";
         const boxSpec = SOLID_PROP_BOXES[sc.texture] || null;
         const isMovableProp = Boolean(boxSpec?.movable);
         const isSolidProp = isTree || Boolean(boxSpec);
@@ -1139,7 +1145,11 @@ export class BazaarScene extends Phaser.Scene {
           .ellipse(p.x + sh.dx, cy + (p.h || 34) * 0.28 + sh.dy, (p.w || 34) * 0.95, 14, 0x16110d, sh.alpha)
           .setDepth(11);
       }
-      const isCanopy = tex === "olive_tree" || tex === "pine_tree" || tex === "pine_tree_snow";
+      const isCanopy =
+        tex === "olive_tree" ||
+        tex === "pine_tree" ||
+        tex === "pine_tree_snow" ||
+        tex === "orchard_mango_tree";
       const sprite = this.add.image(p.x, p.y, tex).setDepth(isCanopy ? 46 : 16);
       if (tex === "village_lamp") {
         this.add.circle(p.x, p.y - 12, 34, 0xffe49a, 0.18).setDepth(42);
@@ -2964,6 +2974,10 @@ export class BazaarScene extends Phaser.Scene {
       if (!this.isPausedExternal) this.callbacks.onOpenAtlas?.();
       return;
     }
+    if (action === "unstuck") {
+      if (!this.isPausedExternal) this.recoverFromStuck();
+      return;
+    }
     this.triggerAction(action);
   }
 
@@ -3080,6 +3094,7 @@ export class BazaarScene extends Phaser.Scene {
         tn.sprite.angle += 105 * dt;
       }
     }
+    this.updateIrrigationChannelsVisual?.();
     this.updateWaypointIndicator();
     this.updateSoundRipples(dt);
     this.updateInteractionPrompt();
@@ -3211,7 +3226,13 @@ export class BazaarScene extends Phaser.Scene {
         this.completeObjective(`kitering:${kr.id}`);
         soundFX.playChimeBell?.(ke.ringsCleared || 0);
         ke.ringsCleared = this.kiteRingEntities.filter((r) => r.cleared).length;
-        this.showToast(`Kite caught ${kr.label || "the wind ring"}! (${ke.ringsCleared}/${ke.totalRings})`);
+        const mRings = this.kiteRingEntities.filter((r) => r.missionId === (kr.missionId || ke.missionId));
+        if (kr.missionId === 6 && mRings.length > 0 && mRings.every((r) => r.cleared)) {
+          this.activeTimedChallenge = null;
+          this.showToast("All Kite Race gates cleared! Timer stopped — finish inside the Wood Yard!");
+        } else {
+          this.showToast(`Kite caught ${kr.label || "the wind ring"}! (${ke.ringsCleared}/${ke.totalRings})`);
+        }
         this.saveCheckpointState();
         this.evaluateMissionCompletion(kr.missionId || this.missionId);
         this.pushHudUpdate(true);
@@ -3306,7 +3327,11 @@ export class BazaarScene extends Phaser.Scene {
         ) {
           dry = { ...this.lastSafeNonTidePos };
         } else {
-          dry = this.findNearestDryPos(260, 1140, 10, 9);
+          const fallback = this.findNearestDryPos(candX, candY, 10, 9);
+          dry =
+            fallback && !this.isInsideTideZone(fallback.x, fallback.y)
+              ? fallback
+              : { ...this.spawnPos };
         }
         this.player.setPosition(dry.x, dry.y);
         this.lastSafeDryPos = { ...dry };
@@ -3925,6 +3950,7 @@ export class BazaarScene extends Phaser.Scene {
     }
 
     this.player.body.setVelocity(vx, vy);
+    this.recordSafeGroundAndCheckStuck(dt, mag > 0.35);
 
     if (this.ridingBicycle?.sprite) {
       this.ridingBicycle.sprite.setPosition(this.player.x, this.player.y + 12 - this.jumpZ * 0.45);
@@ -5122,14 +5148,23 @@ export class BazaarScene extends Phaser.Scene {
       ty = this.player.y + Math.sin(pa) * 38;
     }
 
+    const ww = this.levelCfg?.worldWidth || 2560;
+    const wh = this.levelCfg?.worldHeight || 1760;
+    tx = Phaser.Math.Clamp(tx, 48, ww - 48);
+    ty = Phaser.Math.Clamp(ty, 48, wh - 48);
+    if (!this.isSwimming && !this.canSwim && this.isFootprintWaterBlocked(tx, ty, 8, 8)) {
+      tx = this.player.x;
+      ty = this.player.y;
+    }
+
     const dist = Phaser.Math.Distance.Between(this.miko.x, this.miko.y, tx, ty);
     if (dist > 220) {
       this.miko.setPosition(tx, ty);
     } else if (dist > 10) {
       const speed = Math.min(255, dist * 4.5);
       const ang = Phaser.Math.Angle.Between(this.miko.x, this.miko.y, tx, ty);
-      this.miko.x += Math.cos(ang) * speed * dt;
-      this.miko.y += Math.sin(ang) * speed * dt;
+      this.miko.x = Phaser.Math.Clamp(this.miko.x + Math.cos(ang) * speed * dt, 44, ww - 44);
+      this.miko.y = Phaser.Math.Clamp(this.miko.y + Math.sin(ang) * speed * dt, 44, wh - 44);
       if (Math.abs(Math.cos(ang)) >= Math.abs(Math.sin(ang))) {
         this.mikoFacing = Math.cos(ang) > 0 ? "right" : "left";
       } else {
@@ -5180,6 +5215,179 @@ export class BazaarScene extends Phaser.Scene {
     this.miko.setPosition(this.spawnPos.x - 36, this.spawnPos.y + 16);
     if (reason === "manual") this.showToast("Back to last save point.");
     this.saveCheckpointState();
+  }
+
+  isPositionSolidBlocked(px, py, halfW = 10, halfH = 9) {
+    const ww = this.levelCfg?.worldWidth || 2560;
+    const wh = this.levelCfg?.worldHeight || 1760;
+    if (px - halfW < 38 || px + halfW > ww - 38 || py - halfH < 38 || py + halfH > wh - 38) {
+      return true;
+    }
+    const left = px - halfW;
+    const right = px + halfW;
+    const top = py - halfH;
+    const bottom = py + halfH;
+    for (const r of this.wallRects || []) {
+      if (right > r.x && left < r.x + r.width && bottom > r.y && top < r.y + r.height) {
+        return true;
+      }
+    }
+    for (const dr of this.doorEntities || []) {
+      if (dr.opened) continue;
+      const r = dr.visionRect;
+      if (r && right > r.x && left < r.x + r.width && bottom > r.y && top < r.y + r.height) {
+        return true;
+      }
+    }
+    for (const sw of this.secretWallEntities || []) {
+      if (sw.opened) continue;
+      const r = sw.visionRect;
+      if (r && right > r.x && left < r.x + r.width && bottom > r.y && top < r.y + r.height) {
+        return true;
+      }
+    }
+    for (const fd of this.frostDoorEntities || []) {
+      if (fd.melted) continue;
+      const r = fd.visionRect;
+      if (r && right > r.x && left < r.x + r.width && bottom > r.y && top < r.y + r.height) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  isSafeStandingSpot(px, py) {
+    if (this.isPositionSolidBlocked(px, py, 10, 9)) return false;
+    if (this.isFootprintWaterBlocked(px, py, 10, 9)) return false;
+    if (this.isInsideTideZone?.(px, py)) return false;
+    const inElectric = (this.electricPuddleEntities || []).some(
+      (ep) => ep.live && px >= ep.x - ep.w / 2 && px <= ep.x + ep.w / 2 && py >= ep.y - ep.h / 2 && py <= ep.y + ep.h / 2
+    );
+    if (inElectric) return false;
+    const onThinIce = (this.thinIceEntities || []).some(
+      (ti) => px >= ti.x - ti.w / 2 && px <= ti.x + ti.w / 2 && py >= ti.y - ti.h / 2 && py <= ti.y + ti.h / 2
+    );
+    if (onThinIce) return false;
+    return true;
+  }
+
+  recordSafeGroundAndCheckStuck(dt, hasMoveInput) {
+    if (!this.player) return;
+    const px = this.player.x;
+    const py = this.player.y;
+    const now = this.time?.now || 0;
+
+    // Immediate safeguard: never allow player center to remain inside a solid wall/closed door
+    if (this.isPositionSolidBlocked(px, py, 4, 4) && !this.isGrappling && !this.isDashing) {
+      this.recoverFromStuck({ autoWallRescue: true });
+      return;
+    }
+
+    if (this.jumpZ <= 2 && this.isSafeStandingSpot(px, py)) {
+      const hist = this.safeGroundHistory || (this.safeGroundHistory = []);
+      const last = hist[hist.length - 1];
+      if (!last || Phaser.Math.Distance.Between(px, py, last.x, last.y) >= 42) {
+        hist.push({ x: Math.round(px), y: Math.round(py) });
+        if (hist.length > 25) hist.shift();
+      }
+    }
+
+    if (!this.stuckProbe) {
+      this.stuckProbe = { x: px, y: py, elapsed: 0 };
+    }
+    const canMoveFreely =
+      hasMoveInput &&
+      !this.isGrappling &&
+      !this.isDashing &&
+      !this.isWaterRecovering &&
+      now >= (this.snareHoldUntil || 0) &&
+      !this.isPausedExternal;
+    const movedSinceProbe = Phaser.Math.Distance.Between(px, py, this.stuckProbe.x, this.stuckProbe.y);
+    if (!canMoveFreely || movedSinceProbe >= 18) {
+      this.stuckProbe.x = px;
+      this.stuckProbe.y = py;
+      this.stuckProbe.elapsed = 0;
+      if (movedSinceProbe >= 18 && this.stuckHintActive) {
+        this.stuckHintActive = false;
+      }
+    } else {
+      this.stuckProbe.elapsed += dt;
+      if (this.stuckProbe.elapsed >= 2.2 && !this.stuckHintActive) {
+        this.stuckHintActive = true;
+      }
+    }
+  }
+
+  recoverFromStuck({ autoWallRescue = false } = {}) {
+    if (!this.player || this.isFinishing || this.hasFailed) return null;
+    const hist = this.safeGroundHistory || [];
+    let target = null;
+    for (let i = hist.length - 1; i >= 0; i -= 1) {
+      const cand = hist[i];
+      if (!this.isSafeStandingSpot(cand.x, cand.y)) continue;
+      if (!autoWallRescue && hist.length > 1 && Phaser.Math.Distance.Between(cand.x, cand.y, this.player.x, this.player.y) < 16) {
+        continue;
+      }
+      target = cand;
+      break;
+    }
+    if (!target) {
+      if (this.lastSafeDryPos && this.isSafeStandingSpot(this.lastSafeDryPos.x, this.lastSafeDryPos.y)) {
+        target = { ...this.lastSafeDryPos };
+      } else {
+        target = { ...this.spawnPos };
+      }
+    }
+    this.isGrappling = false;
+    this.isDashing = false;
+    this.isWaterRecovering = false;
+    this.snareHoldUntil = 0;
+    this.knockbackUntil = 0;
+    this.moveVel = { x: 0, y: 0 };
+    this.iceVx = 0;
+    this.iceVy = 0;
+    this.jumpZ = 0;
+    this.jumpVel = 0;
+    this.player.body?.setVelocity(0, 0);
+    this.player.setPosition(target.x, target.y);
+    this.lastSafeDryPos = { x: target.x, y: target.y };
+    this.stuckProbe = { x: target.x, y: target.y, elapsed: 0 };
+    this.stuckHintActive = false;
+    if (this.companionMode === "companion" && this.miko) {
+      const ww = this.levelCfg?.worldWidth || 2560;
+      const wh = this.levelCfg?.worldHeight || 1760;
+      this.miko.setPosition(
+        Phaser.Math.Clamp(target.x - 32, 44, ww - 44),
+        Phaser.Math.Clamp(target.y + 14, 44, wh - 44)
+      );
+    }
+    soundFX.playLand?.();
+    this.showToast("Moved back to a safe spot! Mission progress kept.");
+    this.pushHudUpdate(true);
+    return target;
+  }
+
+  updateIrrigationChannelsVisual() {
+    if (this.levelId !== 3) return;
+    const gateOpen = this.completedObjectives?.has("l3_canal_gate_m9");
+    if (!this.irrigationFlowGfx) {
+      this.irrigationFlowGfx = this.add.graphics().setDepth(4);
+    }
+    this.irrigationFlowGfx.clear();
+    const channels = [
+      { id: "l3_irrig_1", sx: 1655, sy: 620, tx: 1760, ty: 620 },
+      { id: "l3_irrig_2", sx: 1655, sy: 860, tx: 1810, ty: 860 },
+      { id: "l3_irrig_3", sx: 1655, sy: 1085, tx: 1830, ty: 1085 },
+    ];
+    for (const ch of channels) {
+      const wet = this.completedObjectives?.has(ch.id);
+      this.irrigationFlowGfx.lineStyle(10, wet ? 0x3ba8c4 : gateOpen ? 0x62c4d8 : 0x7a6244, wet ? 0.72 : gateOpen ? 0.35 : 0.28);
+      this.irrigationFlowGfx.lineBetween(ch.sx, ch.sy, ch.tx, ch.ty);
+      if (wet) {
+        this.irrigationFlowGfx.lineStyle(3, 0xdcf7ff, 0.75);
+        this.irrigationFlowGfx.lineBetween(ch.sx + 6, ch.sy, ch.tx - 6, ch.ty);
+      }
+    }
   }
 
   collectMissionItem(it) {
@@ -5644,6 +5852,12 @@ export class BazaarScene extends Phaser.Scene {
                 pb.y = ny;
                 pb.sprite.setPosition(pb.x, pb.y);
                 this.snapPushBlockIfReady(pb);
+              } else {
+                const nowMs = this.time?.now || 0;
+                if (nowMs - (this.lastPushBlockHintAt || 0) >= 3000) {
+                  this.lastPushBlockHintAt = nowMs;
+                  this.showToast(`Blocked! Press [E] next to ${pb.label} to reset it.`);
+                }
               }
             }
           }
@@ -5675,13 +5889,15 @@ export class BazaarScene extends Phaser.Scene {
       const expiredMission = tc.missionId;
       this.activeTimedChallenge = null;
       soundFX.playDoor(true);
-      if (expiredMission === 6 && this.kiteEntity?.missionId === 6) {
+      const m6Rings = (this.kiteRingEntities || []).filter((r) => r.missionId === 6);
+      const m6AllDone = m6Rings.length > 0 && m6Rings.every((r) => r.cleared);
+      if (expiredMission === 6 && this.kiteEntity?.missionId === 6 && !m6AllDone) {
         this.kiteEntity.launched = false;
         this.kiteEntity.launchSprite?.setVisible(true);
         this.kiteEntity.skyKite?.setVisible(false);
         this.kiteEntity.ringsCleared = 0;
-        for (const kr of this.kiteRingEntities || []) {
-          if (kr.missionId === 6 && kr.cleared) {
+        for (const kr of m6Rings) {
+          if (kr.cleared) {
             kr.cleared = false;
             kr.sprite?.clearTint();
             kr.sprite?.setAlpha(0.95);
@@ -8117,6 +8333,7 @@ export class BazaarScene extends Phaser.Scene {
       this.hintTierByMission?.[this.missionId] || 0,
       this.hintBoosts?.size || 0,
       this.activeTimedChallenge ? Math.ceil(this.activeTimedChallenge.remainingSec) : 0,
+      this.stuckHintActive ? 1 : 0,
     ].join("|");
 
     if (!force && sig === this.lastHudSig && now - this.lastHudPushAt < 180) return;
@@ -8202,6 +8419,7 @@ export class BazaarScene extends Phaser.Scene {
       elapsedSeconds: Math.max(0, Math.round(this.missionActiveMs / 1000)),
       interactPrompt,
       interactVerb,
+      stuckHintActive: Boolean(this.stuckHintActive),
     });
   }
 }

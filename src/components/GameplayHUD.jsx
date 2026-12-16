@@ -392,6 +392,21 @@ export function GameplayTopNav({
             <span className="hidden lg:inline">[H]</span>
           </button>
 
+          <button
+            type="button"
+            onClick={(e) => handleActionClick(e, () => onTriggerAction("unstuck"))}
+            className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+              hud?.stuckHintActive
+                ? "bg-[#E8B45B] text-[#141E30] ring-2 ring-[#FFE59E] animate-pulse"
+                : "bg-[#1E3046] text-[#DFC498] hover:bg-[#3E7180] hover:text-[#F4EBDD]"
+            }`}
+            title="Move back to nearest safe spot (keeps mission progress)"
+            aria-label="Get Unstuck"
+          >
+            <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+            <span className={hud?.stuckHintActive ? "inline" : "hidden xl:inline"}>Unstuck</span>
+          </button>
+
           {onOpenAtlas && (
             <button
               type="button"

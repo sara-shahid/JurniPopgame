@@ -1229,19 +1229,26 @@ export function updateSurvivalHazards(scene, dt) {
 
   // 6. Smoke Zones & Air Gauge
   if (scene.usesAirGauge) {
+    const windmillsSpinning =
+      scene.levelId === 2 &&
+      ["l2_m5_windmill_1", "l2_m5_windmill_2", "l2_m5_windmill_3"].every((id) =>
+        scene.completedObjectives?.has(id)
+      );
     let inSmoke = false;
     for (const sz of scene.smokeZoneEntities || []) {
+      const baseR = sz.radius || 110;
+      const effR = windmillsSpinning ? Math.round(baseR * 0.62) : baseR;
       const d = Phaser.Math.Distance.Between(px, py, sz.x, sz.y);
-      if (d <= (sz.radius || 110)) {
+      if (d <= effR) {
         inSmoke = true;
       }
       if (!scene.lowGraphics) {
-        ogfx.fillStyle(0x52463d, 0.28);
-        ogfx.fillCircle(sz.x, sz.y, sz.radius || 110);
+        ogfx.fillStyle(0x52463d, windmillsSpinning ? 0.12 : 0.28);
+        ogfx.fillCircle(sz.x, sz.y, effR);
       }
     }
     if (inSmoke) {
-      const drain = (diff.smokeDrain ?? 20) * dt;
+      const drain = (diff.smokeDrain ?? 20) * (windmillsSpinning ? 0.45 : 1) * dt;
       scene.airLevel = Math.max(0, scene.airLevel - drain);
       if (scene.airLevel < 35 && now - scene.lastCoughSoundAt > 2400) {
         scene.lastCoughSoundAt = now;
@@ -1427,10 +1434,14 @@ export function updateSurvivalHazards(scene, dt) {
     ) {
       const pushDx = wg.dirX * wg.strength * dt;
       const pushDy = wg.dirY * wg.strength * dt;
-      if (scene.canSwim || !scene.isFootprintWaterBlocked(scene.player.x + pushDx, scene.player.y + pushDy, 9, 8)) {
-        scene.player.x += pushDx;
-        scene.player.y += pushDy;
-      }
+      const canX =
+        !scene.isPositionSolidBlocked?.(scene.player.x + pushDx, scene.player.y, 10, 9) &&
+        (scene.canSwim || !scene.isFootprintWaterBlocked(scene.player.x + pushDx, scene.player.y, 9, 8));
+      if (canX) scene.player.x += pushDx;
+      const canY =
+        !scene.isPositionSolidBlocked?.(scene.player.x, scene.player.y + pushDy, 10, 9) &&
+        (scene.canSwim || !scene.isFootprintWaterBlocked(scene.player.x, scene.player.y + pushDy, 9, 8));
+      if (canY) scene.player.y += pushDy;
     }
     if (wg.phase !== "calm" && !scene.lowGraphics) {
       const streakColor = wg.shiftWarning ? 0xffd27a : wg.phase === "blowing" ? 0xe8faff : 0xffe59e;
@@ -1508,8 +1519,10 @@ export function updateSurvivalHazards(scene, dt) {
         const step = Math.min(185 * dt, distP - 48);
         const nx = es.x + Math.cos(ang) * step;
         const ny = es.y + Math.sin(ang) * step;
-        if (!scene.isFootprintWaterBlocked(nx, ny, 9, 8)) {
+        if (!scene.isFootprintWaterBlocked(nx, es.y, 9, 8) && !scene.isPositionSolidBlocked?.(nx, es.y, 9, 8)) {
           es.x = nx;
+        }
+        if (!scene.isFootprintWaterBlocked(es.x, ny, 9, 8) && !scene.isPositionSolidBlocked?.(es.x, ny, 9, 8)) {
           es.y = ny;
         }
       }

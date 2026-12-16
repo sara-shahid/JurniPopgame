@@ -216,7 +216,7 @@ export const LEVEL_4_SUNSET_TIDEPOOLS = {
   ],
 
   secretWalls: [
-    { id: "l4_indigo_mural", x: 2040, y: 640, w: 20, h: 330, color: "#3E7180", label: "Hidden Cove Brick Wall", missionId: 12 },
+    { id: "l4_indigo_mural", x: 2040, y: 810, w: 20, h: 340, color: "#3E7180", label: "Hidden Cove Brick Wall", missionId: 12 },
   ],
 
   doors: [],
@@ -433,7 +433,10 @@ export const LEVEL_4_SUNSET_TIDEPOOLS = {
   ],
 
   scenery: [
-    { x: 1180, y: 660, texture: "garden_fountain" }, { x: 640, y: 640, texture: "rock_boulder" },
+    { x: 1180, y: 660, texture: "garden_fountain" }, { x: 640, y: 640, texture: "tidepool_rock" },
     { x: 1460, y: 800, texture: "village_bench" }, { x: 1620, y: 400, texture: "village_lamp" },
+    { x: 420, y: 335, texture: "village_lamp" }, { x: 1020, y: 335, texture: "village_lamp" },
+    { x: 300, y: 1120, texture: "tidepool_rock" }, { x: 1600, y: 1120, texture: "tidepool_rock" },
+    { x: 760, y: 640, texture: "flower_patch" },
   ],
 };

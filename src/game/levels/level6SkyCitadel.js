@@ -363,5 +363,8 @@ export const LEVEL_6_SKY_CITADEL = {
     { x: 1280, y: 760, texture: "garden_fountain" }, { x: 960, y: 580, texture: "village_lamp" },
     { x: 1600, y: 580, texture: "village_lamp" }, { x: 1020, y: 360, texture: "village_lamp" },
     { x: 1540, y: 360, texture: "village_lamp" }, { x: 1280, y: 280, texture: "windmill_hub" },
+    { x: 240, y: 1200, texture: "citadel_brazier" }, { x: 740, y: 1200, texture: "citadel_brazier" },
+    { x: 840, y: 550, texture: "citadel_brazier" }, { x: 1720, y: 550, texture: "citadel_brazier" },
+    { x: 1890, y: 600, texture: "village_lamp" }, { x: 2290, y: 600, texture: "village_lamp" },
   ],
 };

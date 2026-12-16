@@ -513,7 +513,10 @@ export const LEVEL_3_LOTUS_CANAL = {
 
   scenery: [
     { x: 200, y: 920, texture: "pine_tree" }, { x: 200, y: 1220, texture: "pine_tree" },
-    { x: 1060, y: 600, texture: "flower_patch" }, { x: 1860, y: 320, texture: "pine_tree" },
-    { x: 2240, y: 320, texture: "pine_tree" }, { x: 2320, y: 660, texture: "pine_tree" },
+    { x: 1060, y: 600, texture: "flower_patch" }, { x: 1860, y: 320, texture: "orchard_mango_tree" },
+    { x: 2060, y: 310, texture: "orchard_mango_tree" }, { x: 2240, y: 320, texture: "orchard_mango_tree" },
+    { x: 2360, y: 720, texture: "orchard_mango_tree" }, { x: 1750, y: 980, texture: "flower_patch" },
+    { x: 430, y: 360, texture: "village_lamp" }, { x: 960, y: 390, texture: "village_lamp" },
+    { x: 1820, y: 1200, texture: "village_bench" },
   ],
 };

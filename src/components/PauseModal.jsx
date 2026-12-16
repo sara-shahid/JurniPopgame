@@ -3,6 +3,7 @@ import { Play, RotateCcw, BookOpen, Settings, Home, Flag, Compass, Shirt } from 
 export default function PauseModal({
   missionTitle,
   onResume,
+  onRecoverUnstuck,
   onRestartCheckpoint,
   onRestartMission,
   onOpenAtlas,
@@ -55,6 +56,17 @@ export default function PauseModal({
             >
               <Shirt className="w-4 h-4 text-[#E8B45B]" />
               <span>Outfit Shop</span>
+            </button>
+          )}
+
+          {onRecoverUnstuck && (
+            <button
+              type="button"
+              onClick={onRecoverUnstuck}
+              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#3E7180] text-[#F4EBDD] text-sm font-semibold hover:bg-[#2F5965] transition-colors cursor-pointer whitespace-nowrap shadow-sm"
+            >
+              <RotateCcw className="w-4 h-4 text-[#FFE59E]" />
+              <span>Get Unstuck (Keep Progress)</span>
             </button>
           )}
 

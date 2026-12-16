@@ -56,16 +56,18 @@ export const LEVEL_2_KITE_HILLS = {
     { x: 0, y: 36, w: 36, h: 1688, color: "#4A6F3B" },
     { x: 2524, y: 36, w: 36, h: 1688, color: "#4A6F3B" },
 
-    // Wood Yard Compound walls (south door x: 1860..1960)
+    // Wood Yard Compound walls (south door x: 1860..1960; enclosed NW secret alcove x: 1700..1990, y: 470..590)
     { x: 1680, y: 450, w: 460, h: 20, color: "#6B4A34" },
     { x: 1680, y: 450, w: 20, h: 320, color: "#6B4A34" },
     { x: 2120, y: 450, w: 20, h: 320, color: "#6B4A34" },
     { x: 1680, y: 750, w: 180, h: 20, color: "#6B4A34" },
     { x: 1960, y: 750, w: 180, h: 20, color: "#6B4A34" },
+    { x: 1700, y: 570, w: 60, h: 20, color: "#6B4A34" },
+    { x: 1970, y: 470, w: 20, h: 120, color: "#6B4A34" },
   ],
 
   secretWalls: [
-    { id: "l2_vine_wall", x: 1860, y: 580, w: 200, h: 20, color: "#6B4A34", label: "Hidden Wood Wall", missionId: 6 },
+    { id: "l2_vine_wall", x: 1865, y: 580, w: 210, h: 20, color: "#6B4A34", label: "Hidden Wood Wall", missionId: 6 },
   ],
 
   doors: [
@@ -109,6 +111,7 @@ export const LEVEL_2_KITE_HILLS = {
 
   windGust: {
     missions: [4, 5, 6],
+    kiteOnlyWind: true,
     dirX: 0.85,
     dirY: -0.35,
     strength: 175,
@@ -183,8 +186,8 @@ export const LEVEL_2_KITE_HILLS = {
     { id: "l2_bush_1", x: 1605, y: 760, radius: 42 },
     { id: "l2_bush_2", x: 1755, y: 865, radius: 42 },
     { id: "l2_bush_3", x: 2045, y: 865, radius: 42 },
-    { id: "l2_bush_4", x: 1745, y: 660, radius: 40 },
-    { id: "l2_bush_5", x: 2050, y: 660, radius: 40 },
+    { id: "l2_bush_4", x: 1745, y: 665, radius: 40 },
+    { id: "l2_bush_5", x: 2050, y: 665, radius: 40 },
   ],
 
   guards: [
@@ -225,10 +228,10 @@ export const LEVEL_2_KITE_HILLS = {
       fovDeg: 62,
       catchMsg: "Caught inside the Wood Yard! Toss a pebble [Q] to make the guard look away.",
       waypoints: [
-        { x: 1740, y: 690 },
-        { x: 2055, y: 690 },
-        { x: 2055, y: 595 },
-        { x: 1745, y: 595 },
+        { x: 1745, y: 695 },
+        { x: 2055, y: 695 },
+        { x: 2055, y: 625 },
+        { x: 1745, y: 625 },
       ],
     },
     {
@@ -329,8 +332,8 @@ export const LEVEL_2_KITE_HILLS = {
       order: 1,
       x: 940,
       y: 610,
-      texture: "windmill_hub",
-      doneTexture: "windmill_hub",
+      texture: "hill_windmill_tower",
+      doneTexture: "hill_windmill_tower",
       spinWhenDone: true,
       sound: "wind",
       verb: "Spin Windmill #1",
@@ -345,8 +348,8 @@ export const LEVEL_2_KITE_HILLS = {
       missingOrderMsg: "Spin West Hill Windmill #1 first!",
       x: 1190,
       y: 520,
-      texture: "windmill_hub",
-      doneTexture: "windmill_hub",
+      texture: "hill_windmill_tower",
+      doneTexture: "hill_windmill_tower",
       spinWhenDone: true,
       sound: "wind",
       verb: "Spin Windmill #2",
@@ -361,8 +364,8 @@ export const LEVEL_2_KITE_HILLS = {
       missingOrderMsg: "Spin Ridge Peak Windmill #2 first!",
       x: 1320,
       y: 360,
-      texture: "windmill_hub",
-      doneTexture: "windmill_hub",
+      texture: "hill_windmill_tower",
+      doneTexture: "hill_windmill_tower",
       spinWhenDone: true,
       sound: "wind",
       verb: "Spin Windmill #3",
@@ -551,5 +554,7 @@ export const LEVEL_2_KITE_HILLS = {
     { x: 1500, y: 360, texture: "pine_tree" }, { x: 2300, y: 620, texture: "pine_tree" },
     { x: 1080, y: 710, texture: "garden_fountain" }, { x: 760, y: 740, texture: "flower_patch" },
     { x: 1320, y: 740, texture: "village_bench" }, { x: 1460, y: 740, texture: "flower_patch" },
+    { x: 340, y: 740, texture: "hill_cairn" }, { x: 1030, y: 410, texture: "hill_cairn" },
+    { x: 1490, y: 740, texture: "festival_bunting" },
   ],
 };

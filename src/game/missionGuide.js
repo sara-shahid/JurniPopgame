@@ -502,7 +502,7 @@ export function resolveMissionGuidance(sceneOrSnapshot = {}) {
         hint1: "Head back east and cross the river bridge south to Riverside Clinic.",
         hint2: "Bring the Clinic Medicine Box to the glowing spot at Riverside Clinic and press [E].",
         hint3: "1. Return east, cross the river bridge south, and head east. 2. Press [E] at Riverside Clinic to finish Mission 3.",
-        target: { x: 1590, y: 1445, label: "Give Medicine to Clinic [E]" },
+        target: { x: 1590, y: 1405, label: "Give Medicine to Clinic [E]" },
       },
     ]);
   }
@@ -567,7 +567,7 @@ export function resolveMissionGuidance(sceneOrSnapshot = {}) {
         objective: "Fly your kite through Breeze Ring #1",
         hint1: "Walk steadily east along the trail—your kite floats above you in the breeze!",
         hint2: "Walk east past the Trail Wind Vane (tap [Q] to pull your kite closer) through Breeze Ring #1.",
-        hint3: "1. Walk east past the Trail Wind Vane so your Amber Kite passes through the glowing ring.",
+        hint3: "1. Walk east past the Trail Wind Vane so your Yellow Kite passes through the glowing ring.",
         target: { x: 520, y: 855, label: "Fly Kite Through Ring #1" },
       },
       {
@@ -686,7 +686,7 @@ export function resolveMissionGuidance(sceneOrSnapshot = {}) {
         obstacleId: "l2_m5_ring_1",
         obstacleKind: "kiteRing",
         obstacleLabel: "Ridge Wind Ring #1",
-        objective: "Fly your Crimson Kite through Ridge Ring #1",
+        objective: "Fly your Red Kite through Ridge Ring #1",
         hint1: "Watch the shifting wind indicator and ride the breeze north!",
         hint2: "Guide your kite through Ridge Wind Ring #1 above the terrace.",
         hint3: "1. Walk north-west above Chime Terrace with your launched kite to clear Ring #1.",
@@ -831,7 +831,7 @@ export function resolveMissionGuidance(sceneOrSnapshot = {}) {
         hint1: "There is a secret back room inside the Wood Yard!",
         hint2: "Walk near the middle wall inside the yard and turn ON your Lamp [F] to open it.",
         hint3: "1. Stand in front of the cracked wood wall inside the yard. 2. Press [F] to shine your Lamp and open it.",
-        target: { x: 1860, y: 580, label: "Shine Lamp on Wall [F]" },
+        target: { x: 1865, y: 580, label: "Shine Lamp on Wall [F]" },
       },
       {
         done: itemDone("m6_logging_ledger"),

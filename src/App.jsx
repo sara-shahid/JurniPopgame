@@ -1189,6 +1189,10 @@ export default function App() {
           <PauseModal
             missionTitle={`Level ${currentMissionMeta.levelId} · Mission ${currentMissionMeta.id}: ${currentMissionMeta.title}`}
             onResume={() => setIsPaused(false)}
+            onRecoverUnstuck={() => {
+              setIsPaused(false);
+              sceneRef.current?.recoverFromStuck?.();
+            }}
             onRestartCheckpoint={() => {
               setIsPaused(false);
               sceneRef.current?.respawnAtCheckpoint?.("manual");
