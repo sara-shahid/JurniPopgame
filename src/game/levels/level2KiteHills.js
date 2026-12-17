@@ -13,7 +13,8 @@ export const LEVEL_2_KITE_HILLS = {
   timeOfDay: "afternoon",
   timeLabel: "Breezy Terrace",
   defaultAmbience: "forest",
-  defaultZoneName: "Bamboo Terrace Trail",
+  defaultZoneName: "Kite Meadow",
+  defaultZoneSubtitle: "Open grassy slopes and Kite Breeze Trail",
   worldWidth: 2560,
   worldHeight: 1760,
   spawn: { x: 170, y: 890 },
@@ -25,14 +26,28 @@ export const LEVEL_2_KITE_HILLS = {
   ambientDarkness: { active: false, alpha: 0 },
 
   terrainZones: [
-    { x: 0, y: 0, w: 2560, h: 1760, texture: "tile_garden_grass", label: "Kite Meadow Slopes", subtitle: "Grassy hills and open breezy slopes" },
-    { x: 60, y: 820, w: 1200, h: 160, texture: "tile_dirt_path", label: "Kite Breeze Trail", subtitle: "Winding hill trail for flying kites" },
-    { x: 860, y: 540, w: 620, h: 620, texture: "tile_upper_terrace", label: "Chime Terrace Overlook", subtitle: "Stone hill terrace and chimes" },
-    { x: 1460, y: 780, w: 880, h: 180, texture: "tile_upper_terrace", label: "Wood Yard Road", subtitle: "Mountain ridge road past the yard" },
-    { x: 1120, y: 200, w: 220, h: 360, texture: "tile_dirt_path", label: "Windmill Ridge Path", subtitle: "Steep path to hill windmills" },
+    { x: 0, y: 0, w: 2560, h: 1760, texture: "tile_garden_grass", worldBadge: false, label: "Kite Meadow", subtitle: "Open grassy slopes and Kite Breeze Trail" },
+    // Kite Meadow (West Slopes, Kite Breeze Trail, Bamboo Bridge & Vine Shortcut approach)
+    { x: 36, y: 36, w: 824, h: 1200, texture: "tile_garden_grass", badgeX: 70, badgeY: 64, label: "Kite Meadow", subtitle: "Open grassy slopes and Kite Breeze Trail" },
+    { x: 60, y: 820, w: 820, h: 160, texture: "tile_dirt_path" },
+    { x: 350, y: 560, w: 140, h: 270, texture: "tile_dirt_path" },
+    // Windmill Fields (Chime Terrace Overlook & Windmill Slope)
+    { x: 860, y: 460, w: 620, h: 760, texture: "tile_forest_grass", worldBadge: false, label: "Windmill Fields", subtitle: "Chime Terrace and spinning hill windmills" },
+    { x: 860, y: 540, w: 620, h: 620, texture: "tile_upper_terrace", badgeX: 874, badgeY: 552, label: "Windmill Fields", subtitle: "Chime Terrace and spinning hill windmills" },
+    // Upper Hill Path (Lookout Ridge Path, Cliff Rope Overlook, Wood Yard Road & South Bridge Approach)
+    { x: 860, y: 36, w: 810, h: 430, texture: "tile_mountain_rock", badgeX: 880, badgeY: 62, label: "Upper Hill Path", subtitle: "Uphill windmill ridge, Safe Hill Hut, and Wood Yard road" },
+    { x: 1120, y: 200, w: 220, h: 360, texture: "tile_dirt_path" },
+    { x: 1320, y: 170, w: 345, h: 140, texture: "tile_dirt_path" },
+    { x: 1480, y: 390, w: 1044, h: 838, texture: "tile_forest_grass", worldBadge: false, label: "Upper Hill Path", subtitle: "Uphill windmill ridge, Safe Hill Hut, and Wood Yard road" },
+    { x: 1460, y: 780, w: 880, h: 180, texture: "tile_upper_terrace", badgeX: 1474, badgeY: 792, label: "Upper Hill Path", subtitle: "Wood Yard Road and hillside lookout path" },
+    { x: 1930, y: 950, w: 160, h: 280, texture: "tile_dirt_path" },
+    // Ridge Viewpoint (NE Cliffside Kite Post across the gorge)
+    { x: 1860, y: 36, w: 664, h: 350, texture: "tile_mountain_rock", worldBadge: false, label: "Ridge Viewpoint", subtitle: "High cliff overlook catching steady hill winds" },
+    { x: 1870, y: 120, w: 510, h: 245, texture: "tile_upper_terrace", badgeX: 1884, badgeY: 132, label: "Ridge Viewpoint", subtitle: "High cliff overlook catching steady hill winds" },
+    // River & South Canal Steps
     { x: 36, y: 1240, w: 2488, h: 150, texture: "tile_river_water" },
-    { x: 1780, y: 1410, w: 560, h: 220, texture: "tile_dirt_path", label: "South Canal Steps", subtitle: "Steps leading down to Lotus Canal" },
-    { x: 1860, y: 120, w: 520, h: 250, texture: "tile_upper_terrace", label: "Cliffside Kite Post", subtitle: "High bluff catching steady hill winds" },
+    { x: 36, y: 1396, w: 2488, h: 328, texture: "tile_garden_grass", worldBadge: false, label: "South Canal Steps", subtitle: "Hillside trail descending toward Lotus Canal" },
+    { x: 1780, y: 1405, w: 580, h: 225, texture: "tile_dirt_path", badgeX: 1796, badgeY: 1418, label: "South Canal Steps", subtitle: "Steps leading down to Lotus Canal" },
   ],
 
   waterZones: [
@@ -552,15 +567,47 @@ export const LEVEL_2_KITE_HILLS = {
     { x: 2140, y: 1470, text: "کنول نہر -> Lotus Canal" },
   ],
 
+  stairs: [
+    { x: 865, y: 880, label: "Windmill Fields" },
+    { x: 1220, y: 545, label: "Upper Hill Path" },
+    { x: 2010, y: 1408, label: "South Canal Steps" },
+  ],
+
+  decorProps: [
+    { x: 220, y: 420, texture: "hill_ridge_mound" },
+    { x: 640, y: 520, texture: "hill_ridge_mound" },
+    { x: 1480, y: 1480, texture: "hill_ridge_mound" },
+    { x: 580, y: 1520, texture: "hill_ridge_mound" },
+    { x: 210, y: 740, texture: "flower_patch" },
+    { x: 480, y: 1030, texture: "flower_patch" },
+    { x: 760, y: 740, texture: "flower_patch" },
+    { x: 1460, y: 740, texture: "flower_patch" },
+    { x: 2260, y: 980, texture: "flower_patch" },
+    { x: 1860, y: 1540, texture: "flower_patch" },
+    { x: 240, y: 1510, texture: "flower_patch" },
+    { x: 1490, y: 740, texture: "festival_bunting" },
+  ],
+
   scenery: [
     { x: 280, y: 640, texture: "pine_tree" }, { x: 520, y: 1080, texture: "pine_tree" },
+    { x: 140, y: 260, texture: "pine_tree" }, { x: 640, y: 340, texture: "pine_tree" },
     { x: 1500, y: 360, texture: "pine_tree" }, { x: 2300, y: 620, texture: "pine_tree" },
-    { x: 1080, y: 710, texture: "garden_fountain" }, { x: 760, y: 740, texture: "flower_patch" },
-    { x: 1320, y: 740, texture: "village_bench" }, { x: 1460, y: 740, texture: "flower_patch" },
+    { x: 2150, y: 1080, texture: "pine_tree" }, { x: 2410, y: 180, texture: "pine_tree" },
+    { x: 220, y: 1560, texture: "pine_tree" }, { x: 860, y: 1560, texture: "pine_tree" },
+    { x: 1320, y: 1540, texture: "pine_tree" }, { x: 2380, y: 1580, texture: "pine_tree" },
+    { x: 1080, y: 710, texture: "garden_fountain" },
+    { x: 1320, y: 740, texture: "village_bench" }, { x: 240, y: 1015, texture: "village_bench" },
+    { x: 2240, y: 1390, texture: "village_bench" },
     { x: 340, y: 740, texture: "hill_cairn" }, { x: 1030, y: 410, texture: "hill_cairn" },
-    { x: 1490, y: 740, texture: "festival_bunting" },
+    { x: 1440, y: 230, texture: "hill_cairn" }, { x: 1960, y: 145, texture: "hill_cairn" },
+    { x: 2360, y: 320, texture: "hill_cairn" }, { x: 1750, y: 1470, texture: "hill_cairn" },
     { x: 420, y: 675, texture: "kite_festival_stand" },
     { x: 1360, y: 600, texture: "kite_festival_stand" },
-    { x: 640, y: 340, texture: "pine_tree" }, { x: 2150, y: 1080, texture: "pine_tree" },
+    { x: 2260, y: 800, texture: "kite_festival_stand" },
+    { x: 2040, y: 165, texture: "kite_festival_stand" },
+    { x: 780, y: 145, texture: "hill_windmill_tower" },
+    { x: 1570, y: 1050, texture: "hill_windmill_tower" },
+    { x: 1920, y: 1040, texture: "village_lamp" },
+    { x: 1910, y: 1435, texture: "village_lamp" },
   ],
 };

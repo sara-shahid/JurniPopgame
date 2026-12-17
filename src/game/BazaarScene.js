@@ -343,7 +343,7 @@ export class BazaarScene extends Phaser.Scene {
     }
 
     if (this.toastBanner) {
-      const topPad = Math.max(36, Math.min(64, h * 0.1));
+      const topPad = (typeof window !== "undefined" && window.innerHeight <= 480) || h < 420 ? 64 : 102;
       this.toastBanner
         .setScale(1 / zoom)
         .setPosition(w / 2, h / 2 - (h / 2 - topPad) / zoom)
@@ -553,15 +553,17 @@ export class BazaarScene extends Phaser.Scene {
         terrainEdgeGfx.strokeRoundedRect(tz.x + 1, tz.y + 1, tz.w - 2, tz.h - 2, 6);
       }
 
-      if (tz.label) {
+      if (tz.label && tz.worldBadge !== false && tz.w < cfg.worldWidth - 100) {
+        const bx = tz.badgeX ?? tz.x + 14;
+        const by = tz.badgeY ?? tz.y + 10;
         this.add
-          .text(tz.x + 14, tz.y + 10, tz.label, {
+          .text(bx, by, tz.label, {
             fontFamily: "Cinzel, Georgia, serif",
             fontSize: "12px",
             fontStyle: "bold",
             color: "#FFE59E",
-            backgroundColor: "rgba(42,30,23,0.65)",
-            padding: { x: 6, y: 2 },
+            backgroundColor: "rgba(20,30,48,0.72)",
+            padding: { x: 7, y: 2 },
           })
           .setDepth(6);
       }
@@ -3605,17 +3607,41 @@ export class BazaarScene extends Phaser.Scene {
     let nextAmbience = this.levelCfg.defaultAmbience || "village";
     let nextZoneName = this.levelCfg.defaultZoneName || this.missionMeta.location || "";
     let nextZoneSubtitle = this.levelCfg.defaultZoneSubtitle || "";
+    let matchedZone = null;
 
     if (this.insideBuilding) {
       nextAmbience = "interior";
       nextZoneName = this.insideBuilding.name;
       nextZoneSubtitle = "Inside — walk to the doorway to head outside";
+      this.activeTerrainZone = null;
     } else {
       for (const tz of this.levelCfg.terrainZones || []) {
         if (tz.label && px >= tz.x && px <= tz.x + tz.w && py >= tz.y && py <= tz.y + tz.h) {
-          nextZoneName = tz.label;
-          nextZoneSubtitle = tz.subtitle || "";
+          matchedZone = tz;
         }
+      }
+      if (matchedZone) {
+        const prevTz = this.activeTerrainZone;
+        const seamPad = 14;
+        const stillNearPrev =
+          !forceImmediate &&
+          prevTz &&
+          prevTz !== matchedZone &&
+          px >= prevTz.x - seamPad &&
+          px <= prevTz.x + prevTz.w + seamPad &&
+          py >= prevTz.y - seamPad &&
+          py <= prevTz.y + prevTz.h + seamPad &&
+          !(
+            px >= matchedZone.x + seamPad &&
+            px <= matchedZone.x + matchedZone.w - seamPad &&
+            py >= matchedZone.y + seamPad &&
+            py <= matchedZone.y + matchedZone.h - seamPad
+          );
+
+        const chosenTz = stillNearPrev ? prevTz : matchedZone;
+        this.activeTerrainZone = chosenTz;
+        nextZoneName = chosenTz.label;
+        nextZoneSubtitle = chosenTz.subtitle || this.levelCfg.defaultZoneSubtitle || "";
       }
     }
 
