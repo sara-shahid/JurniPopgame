@@ -387,10 +387,16 @@ export default function GameView({
   }, [missionId, difficulty, restartSeed]);
 
   useEffect(() => {
-    sceneRef.current?.setPaused?.(isPaused || Boolean(failedState) || helpOpen || Boolean(activePuzzle));
-    if (!isPaused && !failedState && !helpOpen && !activePuzzle) {
+    const shouldPause = isPaused || Boolean(failedState) || helpOpen || Boolean(activePuzzle);
+    sceneRef.current?.setPaused?.(shouldPause);
+    if (!shouldPause) {
       containerRef.current?.focus?.({ preventScroll: true });
+      const rafId = requestAnimationFrame(() => {
+        containerRef.current?.focus?.({ preventScroll: true });
+      });
+      return () => cancelAnimationFrame(rafId);
     }
+    return undefined;
   }, [isPaused, failedState, helpOpen, activePuzzle]);
 
   useEffect(() => {
@@ -478,7 +484,7 @@ export default function GameView({
     if (!rewardsConfig?.adsEnabled) {
       setHelpError(
         rewardsConfig?.unavailableReason ||
-          "Rewarded ads are not connected yet. Play missions or earn badges to collect Rescue Keys."
+          "Bonus video ads are not ready yet. Play missions or earn badges to collect Rescue Keys."
       );
       return;
     }
@@ -499,7 +505,7 @@ export default function GameView({
         setHelpStatus("Bonus reward added!");
       }
     } catch (err) {
-      setHelpError(err?.message || "Rewarded ad bonus could not be verified.");
+      setHelpError(err?.message || "Could not check this ad bonus.");
     } finally {
       setHelpBusy(false);
     }

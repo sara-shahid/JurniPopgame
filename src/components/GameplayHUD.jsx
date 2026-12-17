@@ -29,6 +29,7 @@ import {
   Mic,
   MicOff,
   Eye,
+  MapPin,
   X,
 } from "lucide-react";
 import ExpressivePortrait from "./ExpressivePortrait.jsx";
@@ -515,8 +516,31 @@ export default function GameplayHUD({
       : "Voice Off";
 
   const [pressedTouchBtn, setPressedTouchBtn] = useState(null);
+  const [areaBanner, setAreaBanner] = useState(null);
   const pressTimerRef = useRef(null);
+  const areaTimerRef = useRef(null);
+  const lastZoneRef = useRef("");
   const activeTouchPointersRef = useRef(new Map());
+
+  useEffect(() => {
+    const nextZone = (hud?.zoneName || "").trim();
+    if (!nextZone) return;
+    const zoneKey = `${hud?.levelId || 0}:${nextZone}`;
+    if (lastZoneRef.current === zoneKey) return;
+    lastZoneRef.current = zoneKey;
+    setAreaBanner({
+      name: nextZone,
+      subtitle: (hud?.zoneSubtitle || hud?.levelName || "").trim(),
+    });
+    if (areaTimerRef.current) clearTimeout(areaTimerRef.current);
+    areaTimerRef.current = setTimeout(() => setAreaBanner(null), 2600);
+  }, [hud?.levelId, hud?.zoneName, hud?.zoneSubtitle, hud?.levelName]);
+
+  useEffect(() => {
+    return () => {
+      if (areaTimerRef.current) clearTimeout(areaTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const releasePointerId = (pointerId) => {
@@ -712,6 +736,28 @@ export default function GameplayHUD({
           </div>
         )}
       </div>
+
+      {/* Area-Entry Location Notification Banner (non-blocking, auto-hides after 2.6s) */}
+      {areaBanner && (
+        <div
+          data-testid="area-banner"
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none self-center mt-0.5 sm:mt-1 inline-flex items-center gap-2 rounded-xl bg-[#141E30]/90 backdrop-blur-xs border border-[#E8B45B]/60 px-3 py-1.5 sm:px-4 sm:py-2 shadow-[0_8px_22px_rgba(0,0,0,0.42)] animate-jurni-enter max-w-[90vw] sm:max-w-md"
+        >
+          <MapPin className="w-4 h-4 text-[#E8B45B] shrink-0" />
+          <div className="min-w-0 text-left">
+            <p className="text-xs sm:text-sm font-display font-bold text-[#FFE59E] leading-tight truncate">
+              {areaBanner.name}
+            </p>
+            {areaBanner.subtitle && (
+              <p className="text-[11px] text-[#DFC498] leading-tight truncate">
+                {areaBanner.subtitle}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Bottom Area: Compact Subtitle Bar + Optional 5-Role Touch Controls */}
       <div className="relative flex flex-col gap-1 sm:gap-1.5">
@@ -1039,6 +1085,7 @@ export default function GameplayHUD({
             </span>
             <span className="font-mono text-[#E8B45B]">
               {hud?.levelName ? `${hud.levelName} · ` : ""}
+              {hud?.zoneName ? `${hud.zoneName} · ` : ""}
               {hud?.missionTitle || "Gulzar Village"}
             </span>
           </div>

@@ -25,20 +25,20 @@ export const LEVEL_4_SUNSET_TIDEPOOLS = {
   ambientDarkness: { active: false, alpha: 0 },
 
   terrainZones: [
-    { x: 0, y: 0, w: 2560, h: 1760, texture: "tile_coastal_sand" },
+    { x: 0, y: 0, w: 2560, h: 1760, texture: "tile_coastal_sand", label: "Golden Sunset Dunes", subtitle: "Warm sandy shore and sea breeze" },
     // Southern ocean shoreline + tidal pools
-    { x: 36, y: 1280, w: 2488, h: 444, texture: "tile_river_water" },
+    { x: 36, y: 1280, w: 2488, h: 444, texture: "tile_river_water", label: "Tidepool Ocean Surf", subtitle: "Shallow waves and glowing sea pools" },
     // Raised sand paths inside tidal cove (passable at low tide!)
-    { x: 260, y: 1240, w: 460, h: 320, texture: "tile_coastal_sand", label: "Coral Cove Beach" },
+    { x: 260, y: 1240, w: 460, h: 320, texture: "tile_coastal_sand", label: "Coral Cove Beach", subtitle: "Tidepools and warm sunset surf" },
     { x: 630, y: 1255, w: 100, h: 95, texture: "tile_coastal_sand" },
-    { x: 700, y: 1340, w: 200, h: 120, texture: "tile_coastal_sand", label: "Dry Middle Sand Path" },
-    { x: 860, y: 1320, w: 340, h: 280, texture: "tile_coastal_sand", label: "Outer Reef Sandbar" },
-    { x: 1220, y: 1240, w: 440, h: 260, texture: "tile_coastal_sand", label: "East Sea Path" },
+    { x: 700, y: 1340, w: 200, h: 120, texture: "tile_coastal_sand", label: "Dry Middle Sand Path", subtitle: "Safe sandbar between tidal waves" },
+    { x: 860, y: 1320, w: 340, h: 280, texture: "tile_coastal_sand", label: "Outer Reef Sandbar", subtitle: "Reef rocks and storm warning light" },
+    { x: 1220, y: 1240, w: 440, h: 260, texture: "tile_coastal_sand", label: "East Sea Path", subtitle: "Low-tide crossing to Harbor Yard" },
     // Seaside Boardwalk & Turtle Nest Beach Terrace
-    { x: 160, y: 340, w: 2180, h: 180, texture: "tile_wood_pier", label: "Sunset Boardwalk" },
-    { x: 840, y: 540, w: 680, h: 580, texture: "tile_upper_terrace", label: "Turtle Watch Terrace" },
+    { x: 160, y: 340, w: 2180, h: 180, texture: "tile_wood_pier", label: "Sunset Boardwalk", subtitle: "Timber pier overlooking the sea" },
+    { x: 840, y: 540, w: 680, h: 580, texture: "tile_upper_terrace", label: "Turtle Watch Terrace", subtitle: "Quiet beach nests for baby sea turtles" },
     // East Smuggler Cove & Mountain Lift
-    { x: 1580, y: 520, w: 780, h: 660, texture: "tile_oldtown_cobble", label: "Cove Harbor Yard" },
+    { x: 1580, y: 520, w: 780, h: 660, texture: "tile_oldtown_cobble", label: "Cove Harbor Yard", subtitle: "Coastal storehouse and warning bell" },
   ],
 
   waterZones: [
@@ -438,5 +438,9 @@ export const LEVEL_4_SUNSET_TIDEPOOLS = {
     { x: 420, y: 335, texture: "village_lamp" }, { x: 1020, y: 335, texture: "village_lamp" },
     { x: 300, y: 1120, texture: "tidepool_rock" }, { x: 1600, y: 1120, texture: "tidepool_rock" },
     { x: 760, y: 640, texture: "flower_patch" },
+    { x: 240, y: 600, texture: "coastal_palm" }, { x: 520, y: 620, texture: "coastal_palm" },
+    { x: 810, y: 1110, texture: "coastal_palm" }, { x: 1540, y: 620, texture: "coastal_palm" },
+    { x: 2380, y: 640, texture: "coastal_palm" },
+    { x: 380, y: 920, texture: "driftwood_log" }, { x: 1490, y: 1140, texture: "driftwood_log" },
   ],
 };

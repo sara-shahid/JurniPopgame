@@ -29,12 +29,12 @@ export const LEVEL_5_CRYSTAL_FROST = {
   coldMissions: [13, 14, 15],
 
   terrainZones: [
-    { x: 0, y: 0, w: 2560, h: 1760, texture: "tile_snow_ground" },
-    { x: 120, y: 1360, w: 1320, h: 200, texture: "tile_snow_path", label: "Cableway Snow Path" },
-    { x: 340, y: 720, w: 660, h: 520, texture: "tile_ice_patch", label: "Crystal Pond Ice Trail" },
-    { x: 1020, y: 820, w: 580, h: 520, texture: "tile_snow_path", label: "Warm Camp & Slope Trail" },
-    { x: 1620, y: 820, w: 720, h: 580, texture: "tile_snow_path", label: "Windy Ridge Trail" },
-    { x: 1320, y: 140, w: 1080, h: 640, texture: "tile_cave_floor", label: "Crystal Warm-Water Cave" },
+    { x: 0, y: 0, w: 2560, h: 1760, texture: "tile_snow_ground", label: "Snowy Highland Slopes", subtitle: "Deep snowdrifts and frosted alpine pines" },
+    { x: 120, y: 1360, w: 1320, h: 200, texture: "tile_snow_path", label: "Frost Trail Entrance", subtitle: "Snow-packed path from the cableway" },
+    { x: 340, y: 720, w: 660, h: 520, texture: "tile_ice_patch", label: "Crystal Ice Pond", subtitle: "Slippery frozen lake and thin ice slabs" },
+    { x: 1020, y: 820, w: 580, h: 520, texture: "tile_snow_path", label: "Warm Camp Pass", subtitle: "Sheltered snow camp and snowball slopes" },
+    { x: 1620, y: 820, w: 720, h: 580, texture: "tile_snow_path", label: "Windy Sky-Lift Ridge", subtitle: "Snowy ridge to the Sky-Lift Machine" },
+    { x: 1320, y: 140, w: 1080, h: 640, texture: "tile_cave_floor", label: "Crystal Warm-Water Cave", subtitle: "Glowing ice crystals and warm spring water" },
   ],
 
   waterZones: [],
@@ -401,5 +401,9 @@ export const LEVEL_5_CRYSTAL_FROST = {
     { x: 2240, y: 820, texture: "snow_boulder" }, { x: 1960, y: 1480, texture: "pine_tree_snow" },
     { x: 1620, y: 310, texture: "ice_crystal_a" }, { x: 1980, y: 300, texture: "ice_crystal_b" },
     { x: 460, y: 660, texture: "ice_crystal_a" }, { x: 960, y: 660, texture: "ice_crystal_b" },
+    { x: 350, y: 1360, texture: "frost_lantern_post" },
+    { x: 990, y: 1360, texture: "frost_lantern_post" },
+    { x: 1680, y: 1340, texture: "frost_lantern_post" },
+    { x: 2150, y: 1220, texture: "frost_lantern_post" },
   ],
 };

@@ -25,15 +25,15 @@ export const LEVEL_6_SKY_CITADEL = {
   ambientDarkness: { active: true, alpha: 0.34 },
 
   terrainZones: [
-    { x: 0, y: 0, w: 2560, h: 1760, texture: "tile_citadel_stone" },
+    { x: 0, y: 0, w: 2560, h: 1760, texture: "tile_citadel_stone", label: "Citadel High Battlements", subtitle: "Starlit stone terraces above the clouds" },
     // Starlit reflecting sky moat separating South Approach from Main Citadel Plaza
-    { x: 36, y: 1020, w: 2488, h: 140, texture: "tile_canal_water" },
-    { x: 140, y: 1170, w: 680, h: 420, texture: "tile_upper_terrace", label: "Sky-Lift Landing" },
-    { x: 740, y: 520, w: 1080, h: 480, texture: "tile_upper_terrace", label: "Main Plaza" },
-    { x: 160, y: 520, w: 560, h: 460, texture: "tile_citadel_stone", label: "West Shelter Terrace" },
-    { x: 1840, y: 520, w: 580, h: 460, texture: "tile_citadel_stone", label: "East Kite Terrace" },
-    { x: 1240, y: 1180, w: 960, h: 420, texture: "tile_citadel_stone", label: "South Wind Terrace" },
-    { x: 940, y: 120, w: 680, h: 380, texture: "tile_upper_terrace", label: "Grand Festival Wheel Square" },
+    { x: 36, y: 1020, w: 2488, h: 140, texture: "tile_canal_water", label: "Starlight Sky Moat", subtitle: "Reflecting sky water crossed by floating platforms" },
+    { x: 140, y: 1170, w: 680, h: 420, texture: "tile_upper_terrace", label: "Sky-Lift Landing", subtitle: "Arrival terrace overlooking the sky moat" },
+    { x: 740, y: 520, w: 1080, h: 480, texture: "tile_upper_terrace", label: "Citadel Main Plaza", subtitle: "Sun mirrors, central fountain, and Clinic" },
+    { x: 160, y: 520, w: 560, h: 460, texture: "tile_citadel_stone", label: "West Shelter Terrace", subtitle: "West stone terrace and power switch" },
+    { x: 1840, y: 520, w: 580, h: 460, texture: "tile_citadel_stone", label: "East Kite Terrace", subtitle: "East terrace leading to Outer Sky Bell" },
+    { x: 1240, y: 1180, w: 960, h: 420, texture: "tile_citadel_stone", label: "South Wind Terrace", subtitle: "Breezy terrace with water drain channel" },
+    { x: 940, y: 120, w: 680, h: 380, texture: "tile_upper_terrace", label: "Grand Festival Summit", subtitle: "Highest citadel terrace and Festival Wheel" },
   ],
 
   waterZones: [{ x: 36, y: 1020, w: 2488, h: 140 }],
@@ -361,10 +361,12 @@ export const LEVEL_6_SKY_CITADEL = {
 
   scenery: [
     { x: 1280, y: 760, texture: "garden_fountain" }, { x: 960, y: 580, texture: "village_lamp" },
-    { x: 1600, y: 580, texture: "village_lamp" }, { x: 1020, y: 360, texture: "village_lamp" },
-    { x: 1540, y: 360, texture: "village_lamp" }, { x: 1280, y: 280, texture: "windmill_hub" },
+    { x: 1600, y: 580, texture: "village_lamp" }, { x: 1020, y: 360, texture: "citadel_arch_pillar" },
+    { x: 1540, y: 360, texture: "citadel_arch_pillar" }, { x: 1280, y: 280, texture: "windmill_hub" },
     { x: 240, y: 1200, texture: "citadel_brazier" }, { x: 740, y: 1200, texture: "citadel_brazier" },
     { x: 840, y: 550, texture: "citadel_brazier" }, { x: 1720, y: 550, texture: "citadel_brazier" },
     { x: 1890, y: 600, texture: "village_lamp" }, { x: 2290, y: 600, texture: "village_lamp" },
+    { x: 990, y: 145, texture: "citadel_arch_pillar" }, { x: 1570, y: 145, texture: "citadel_arch_pillar" },
+    { x: 780, y: 970, texture: "citadel_arch_pillar" }, { x: 1780, y: 970, texture: "citadel_arch_pillar" },
   ],
 };

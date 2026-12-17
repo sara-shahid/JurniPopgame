@@ -25,18 +25,18 @@ export const LEVEL_3_LOTUS_CANAL = {
   ambientDarkness: { active: false, alpha: 0 },
 
   terrainZones: [
-    { x: 0, y: 0, w: 2560, h: 1760, texture: "tile_garden_grass" },
+    { x: 0, y: 0, w: 2560, h: 1760, texture: "tile_garden_grass", label: "Canal & Orchard Meadows", subtitle: "Lush green banks along the canals" },
     // Wide turquoise canals dividing West Dock, Center Lotus Island, and East Mango Orchard
-    { x: 520, y: 36, w: 320, h: 1688, texture: "tile_canal_water" },
-    { x: 1360, y: 36, w: 300, h: 1688, texture: "tile_canal_water" },
+    { x: 520, y: 36, w: 320, h: 1688, texture: "tile_canal_water", label: "West Lotus Canal", subtitle: "Flowing turquoise water and lily pads" },
+    { x: 1360, y: 36, w: 300, h: 1688, texture: "tile_canal_water", label: "East Orchard Canal", subtitle: "Irrigation waterway to the orchard" },
     // West Dock Walkways
-    { x: 120, y: 160, w: 390, h: 1400, texture: "tile_dirt_path", label: "West Canal Bank" },
+    { x: 120, y: 160, w: 390, h: 1400, texture: "tile_dirt_path", label: "West Canal Bank", subtitle: "Wooden piers and Night-Lotus steps" },
     // Center Lotus Island
-    { x: 860, y: 260, w: 480, h: 1220, texture: "tile_upper_terrace", label: "Center Lotus Island" },
+    { x: 860, y: 260, w: 480, h: 1220, texture: "tile_upper_terrace", label: "Center Lotus Island", subtitle: "Duckling nest and shaded water gates" },
     // East Giant Mango Orchard
-    { x: 1680, y: 180, w: 780, h: 1420, texture: "tile_forest_grass", label: "Giant Mango Orchard" },
+    { x: 1680, y: 180, w: 780, h: 1420, texture: "tile_forest_grass", label: "Giant Mango Orchard", subtitle: "Tall mango trees and watering lanes" },
     { x: 1720, y: 420, w: 660, h: 240, texture: "tile_dirt_path" },
-    { x: 1720, y: 1220, w: 660, h: 260, texture: "tile_dirt_path", label: "Orchard Stand & Pier" },
+    { x: 1720, y: 1220, w: 660, h: 260, texture: "tile_dirt_path", label: "Orchard Stand & Pier", subtitle: "Bano's mango stand and Sunset Pier" },
   ],
 
   waterZones: [
@@ -438,7 +438,7 @@ export const LEVEL_3_LOTUS_CANAL = {
   clues: [
     { id: "m3_dock_manifest", missionId: 7, x: 430, y: 460, texture: "clue_scroll" },
     { id: "m3_barge_mark", missionId: 7, x: 960, y: 420, requiresFanoos: true, texture: "clue_footprint" },
-    { id: "m3b_lotus_journal", missionId: 8, x: 440, y: 920, texture: "clue_scroll" },
+    { id: "m3b_lotus_journal", missionId: 8, x: 400, y: 920, texture: "clue_scroll" },
     { id: "m3b_island_sign", missionId: 8, x: 1080, y: 840, texture: "clue_scroll" },
     { id: "m3c_mango_grove", missionId: 9, x: 1770, y: 630, texture: "clue_scroll" },
     { id: "m3c_otter_dock", missionId: 9, x: 1860, y: 1300, texture: "clue_footprint" },
@@ -507,15 +507,20 @@ export const LEVEL_3_LOTUS_CANAL = {
   ],
 
   signboards: [
-    { x: 450, y: 870, text: "چراغ سے کنول کھلائیں · Shine Lamp [F] for Lotus" },
+    { x: 450, y: 870, text: "کنول کھلائیں · Press [E] or Lamp [F] near Lotus Buds" },
     { x: 1820, y: 460, text: "آم کا باغ · Giant Mango Orchard" },
   ],
 
   scenery: [
-    { x: 200, y: 920, texture: "pine_tree" }, { x: 200, y: 1220, texture: "pine_tree" },
-    { x: 1060, y: 600, texture: "flower_patch" }, { x: 1860, y: 320, texture: "orchard_mango_tree" },
+    { x: 200, y: 920, texture: "gulzar_neem_tree" }, { x: 200, y: 1220, texture: "gulzar_neem_tree" },
+    { x: 1060, y: 600, texture: "flower_patch" },
+    { x: 1860, y: 320, texture: "orchard_mango_tree" },
     { x: 2060, y: 310, texture: "orchard_mango_tree" }, { x: 2240, y: 320, texture: "orchard_mango_tree" },
-    { x: 2360, y: 720, texture: "orchard_mango_tree" }, { x: 1750, y: 980, texture: "flower_patch" },
+    { x: 2360, y: 720, texture: "orchard_mango_tree" }, { x: 1920, y: 540, texture: "orchard_mango_tree" },
+    { x: 2260, y: 520, texture: "orchard_mango_tree" }, { x: 2120, y: 820, texture: "orchard_mango_tree" },
+    { x: 2350, y: 1040, texture: "orchard_mango_tree" },
+    { x: 1750, y: 980, texture: "flower_patch" },
+    { x: 1890, y: 1240, texture: "orchard_basket" }, { x: 2255, y: 1290, texture: "orchard_basket" },
     { x: 430, y: 360, texture: "village_lamp" }, { x: 960, y: 390, texture: "village_lamp" },
     { x: 1820, y: 1200, texture: "village_bench" },
   ],

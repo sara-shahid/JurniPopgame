@@ -25,17 +25,18 @@ export const LEVEL_1_GULZAR = {
   ambientDarkness: { active: false, alpha: 0 },
 
   terrainZones: [
-    { x: 0, y: 0, w: 2560, h: 1760, texture: "tile_forest_grass" },
-    { x: 80, y: 820, w: 2420, h: 160, texture: "tile_oldtown_cobble", label: "Gulzar Market Road" },
-    { x: 220, y: 720, w: 360, h: 120, texture: "tile_oldtown_cobble", label: "Amina's Bakery Plaza" },
-    { x: 460, y: 360, w: 120, h: 860, texture: "tile_dirt_path", label: "West Cypress Lane" },
-    { x: 920, y: 620, w: 560, h: 520, texture: "tile_oldtown_cobble", label: "Gulzar Village Square" },
-    { x: 760, y: 440, w: 940, h: 200, texture: "tile_oldtown_cobble", label: "Prayer Hall Alley" },
+    { x: 0, y: 0, w: 2560, h: 1760, texture: "tile_forest_grass", label: "Gulzar Village Gardens", subtitle: "Shady neem lanes and village gardens" },
+    { x: 80, y: 820, w: 2420, h: 160, texture: "tile_oldtown_cobble", label: "Gulzar Market Road", subtitle: "Lively bazaar shops and morning stalls" },
+    { x: 220, y: 720, w: 360, h: 120, texture: "tile_oldtown_cobble", label: "Amina's Bakery Plaza", subtitle: "Warm ovens and neighborhood health post" },
+    { x: 460, y: 360, w: 120, h: 860, texture: "tile_dirt_path", label: "West Cypress Lane", subtitle: "Quiet mud-brick garden path" },
+    { x: 920, y: 620, w: 560, h: 520, texture: "tile_oldtown_cobble", label: "Gulzar Bazaar Square", subtitle: "Fountain courtyard and Village Arch" },
+    { x: 760, y: 440, w: 940, h: 200, texture: "tile_oldtown_cobble", label: "Prayer Hall Courtyard", subtitle: "Dome hall and woodworker lane" },
     { x: 1120, y: 180, w: 160, h: 1050, texture: "tile_oldtown_cobble" },
-    { x: 1820, y: 420, w: 220, h: 780, texture: "tile_dirt_path", label: "Olive Grove Trail" },
-    { x: 2000, y: 760, w: 480, h: 120, texture: "tile_oldtown_cobble" },
+    { x: 1820, y: 420, w: 220, h: 780, texture: "tile_dirt_path", label: "Olive Grove Garden", subtitle: "Quiet olive trees and east trail" },
+    { x: 2000, y: 760, w: 480, h: 120, texture: "tile_oldtown_cobble", label: "East Village Gate", subtitle: "Path leading up to Kite Hills" },
+    { x: 2040, y: 430, w: 400, h: 330, texture: "tile_garden_grass", label: "Old Ivy Courtyard", subtitle: "Tucked-away ivy garden house" },
     { x: 36, y: 1240, w: 2488, h: 160, texture: "tile_river_water" },
-    { x: 380, y: 1412, w: 1640, h: 210, texture: "tile_dirt_path", label: "Riverside Clinic Road" },
+    { x: 380, y: 1412, w: 1640, h: 210, texture: "tile_dirt_path", label: "Riverside Clinic Bank", subtitle: "Watermill bridge and Riverside Clinic" },
   ],
 
   waterZones: [{ x: 36, y: 1240, w: 2488, h: 160 }],
@@ -146,7 +147,7 @@ export const LEVEL_1_GULZAR = {
       resolveByTalk: true,
       moveAfterResolveX: 1125,
       moveAfterResolveY: 610,
-      blockedText: "Mischief-makers took two paint patterns for the Village Truck-Art Arch! Find the patterns outside Woodworker's Shop and in Olive Grove, then paint the Arch [E]!",
+      blockedText: "Troublemakers took two paint patterns for the Village Truck-Art Arch! Find the patterns outside Woodworker's Shop and in Olive Grove, then paint the Arch [E]!",
       resolvedText: "Once you pick up both paint patterns, step up to the Truck-Art Arch [E] and turn each painted tile upright!",
     },
     {
@@ -451,7 +452,7 @@ export const LEVEL_1_GULZAR = {
 
   npcs: [
     { id: "npc_amina_l1", name: "Nurse Amina · آمنہ", x: 310, y: 640, texture: "npc_amina", dialogueText: "Good morning! Push the Tea & Sugar Box onto its yellow mark, take the Bread Basket to Gulzar Chai Stall, take the Herbal Tea Basket to Bano's Market Shop, then ring the Square Market Bell [E]!" },
-    { id: "npc_hamza_l1", name: "Artist Hamza · حمزہ", x: 1170, y: 860, texture: "npc_child", dialogueText: "Mischief-makers scattered two paint patterns for our Truck-Art Arch! Check outside Woodworker's Shop and sneak into Olive Grove [Shift]/[Q], then tap the Arch [E] to turn the painted tiles upright!" },
+    { id: "npc_hamza_l1", name: "Artist Hamza · حمزہ", x: 1170, y: 860, texture: "npc_child", dialogueText: "Troublemakers scattered two paint patterns for our Truck-Art Arch! Check outside Woodworker's Shop and sneak into Olive Grove [Shift]/[Q], then tap the Arch [E] to turn the painted tiles upright!" },
     { id: "npc_karim_l1", name: "Woodworker Karim · کریم", x: 1530, y: 340, texture: "npc_worker", dialogueText: "Morning rush filled Market Road with rickshaws and carts! You can always slip through our quiet Prayer Hall Alley behind the shops." },
     { id: "npc_sign_l1", name: "Medic Tariq", x: 1620, y: 1525, texture: "npc_elder", dialogueText: "Riverside Clinic needs medicine right away! Pick up the Clinic Medicine Box outside Amina's Bakery, hop on the Teal Village Bike [E], and ride safely here!" },
   ],
@@ -528,9 +529,9 @@ export const LEVEL_1_GULZAR = {
   ],
 
   scenery: [
-    { x: 120, y: 260, texture: "pine_tree" }, { x: 600, y: 220, texture: "pine_tree" },
-    { x: 1820, y: 220, texture: "pine_tree" }, { x: 2350, y: 240, texture: "pine_tree" },
-    { x: 260, y: 1120, texture: "pine_tree" }, { x: 860, y: 1120, texture: "flower_patch" },
+    { x: 120, y: 260, texture: "gulzar_neem_tree" }, { x: 600, y: 220, texture: "gulzar_neem_tree" },
+    { x: 1820, y: 220, texture: "olive_tree" }, { x: 2350, y: 240, texture: "gulzar_neem_tree" },
+    { x: 260, y: 1120, texture: "gulzar_neem_tree" }, { x: 860, y: 1120, texture: "flower_patch" },
     { x: 1050, y: 860, texture: "garden_fountain" }, { x: 1380, y: 920, texture: "village_bench" },
     { x: 960, y: 1040, texture: "village_lamp" }, { x: 1420, y: 1040, texture: "village_lamp" },
     { x: 1050, y: 1310, texture: "watermill_base" },
@@ -538,5 +539,9 @@ export const LEVEL_1_GULZAR = {
     { x: 280, y: 620, texture: "gulzar_matka_stand" },
     { x: 980, y: 740, texture: "gulzar_planter" },
     { x: 1400, y: 740, texture: "gulzar_planter" },
+    { x: 1250, y: 860, texture: "village_bazaar_rug" },
+    { x: 1580, y: 760, texture: "village_bazaar_rug" },
+    { x: 640, y: 750, texture: "chai_stall" },
+    { x: 1960, y: 1080, texture: "olive_tree" },
   ],
 };
