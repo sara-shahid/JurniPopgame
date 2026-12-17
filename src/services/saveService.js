@@ -1,7 +1,5 @@
 import { apiUrl, getAuthToken } from "./apiClient.js";
-import { mergeSaveDataMonotonic, migrateLegacySaveFields } from "../../server/gameRules.js";
-
-export { mergeSaveDataMonotonic };
+import { migrateLegacySaveFields } from "../../server/gameRules.js";
 
 const STORAGE_PREFIX = "jurnipop_save_";
 const ACTIVE_PLAYER_KEY = "jurnipop_active_player";
@@ -228,22 +226,8 @@ export async function loadPlayerProgress(playerId) {
       const data = await res.json();
       if (data?.save) {
         const normalizedServer = normalizeSave(data.save);
-        if (local) {
-          const localTime = Date.parse(local.updatedAt || "") || 0;
-          const serverTime = Date.parse(normalizedServer.updatedAt || "") || 0;
-          const localIsNewer = localTime > serverTime;
-          const merged = normalizeSave(
-            mergeSaveDataMonotonic(
-              localIsNewer ? local : normalizedServer,
-              localIsNewer ? normalizedServer : local,
-              { preferSpendable: !localIsNewer }
-            )
-          );
-          writeLocalSave(merged);
-          return {
-            save: merged,
-            source: localIsNewer ? "localStorage" : data.source || "server",
-          };
+        if (local && new Date(local.updatedAt).getTime() > new Date(normalizedServer.updatedAt).getTime()) {
+          return { save: local, source: "localStorage" };
         }
         writeLocalSave(normalizedServer);
         return { save: normalizedServer, source: data.source || "server" };
@@ -275,41 +259,31 @@ function clearPendingSync() {
   }
 }
 
-export async function savePlayerProgress(saveData, options = {}) {
+export async function savePlayerProgress(saveData) {
   const stamped = normalizeSave({
     ...saveData,
     updatedAt: new Date().toISOString(),
   });
   writeLocalSave(stamped);
 
-  const payload =
-    Number.isInteger(options?.resetMissionId) && options.resetMissionId >= 1
-      ? { ...stamped, resetMissionId: options.resetMissionId }
-      : stamped;
-
   try {
     const res = await fetch(apiUrl("/api/progress/save"), {
       method: "POST",
       credentials: "include",
       headers: buildAuthHeaders({ "Content-Type": "application/json" }),
-      body: JSON.stringify(payload),
+      body: JSON.stringify(stamped),
     });
     if (res.ok) {
       const data = await res.json();
-      const serverSave = data?.save ? normalizeSave(data.save) : stamped;
-      const finalSave = Number.isInteger(options?.resetMissionId)
-        ? serverSave
-        : normalizeSave(mergeSaveDataMonotonic(serverSave, stamped, { preferSpendable: true }));
-      writeLocalSave(finalSave);
+      if (data?.save) writeLocalSave(normalizeSave(data.save));
       clearPendingSync();
-      return { ok: true, save: finalSave, source: data.source || "server", serverSynced: true };
+      return { ok: true, save: data.save ? normalizeSave(data.save) : stamped, source: data.source || "server" };
     }
-    markPendingSync(stamped.playerId);
   } catch {
     markPendingSync(stamped.playerId);
   }
 
-  return { ok: true, save: stamped, source: "localStorage", serverSynced: false };
+  return { ok: true, save: stamped, source: "localStorage" };
 }
 
 export async function syncPendingProgress(fallbackPlayerId = "") {
@@ -340,11 +314,9 @@ export async function syncPendingProgress(fallbackPlayerId = "") {
     });
     if (res.ok) {
       const data = await res.json();
-      const serverSave = data?.save ? normalizeSave(data.save) : local;
-      const merged = normalizeSave(mergeSaveDataMonotonic(serverSave, local, { preferSpendable: true }));
-      writeLocalSave(merged);
+      if (data?.save) writeLocalSave(normalizeSave(data.save));
       clearPendingSync();
-      return { synced: true, save: merged, source: data.source || "server" };
+      return { synced: true, save: data.save ? normalizeSave(data.save) : local, source: data.source || "server" };
     }
   } catch {
     // Still offline
@@ -364,4 +336,3 @@ export async function resetPlayerProgress(playerId) {
     // Ignore offline error
   }
 }
-

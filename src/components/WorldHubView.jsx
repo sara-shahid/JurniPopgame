@@ -602,14 +602,14 @@ export default function WorldHubView({
                     ? "Voice Enabled — Click to Mute"
                     : micVisualState === "muted"
                     ? "Microphone Muted — Click to Unmute"
-                    : "Mic Off — Click to Turn On Mic"
+                    : "Voice Disconnected — Click to Enable Microphone"
                 }
                 title={
                   micVisualState === "enabled"
                     ? "Voice Enabled (Click to Mute)"
                     : micVisualState === "muted"
                     ? "Muted (Click to Unmute)"
-                    : "Mic Off (Click to Turn On)"
+                    : "Disconnected (Click to Enable Mic)"
                 }
               >
                 {micVisualState === "enabled" ? (
@@ -772,7 +772,7 @@ export default function WorldHubView({
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1E3046] text-[#FFB49A] hover:bg-[#C56B4B] hover:text-[#F4EBDD] text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
                       >
                         <MicOff className="w-3.5 h-3.5" />
-                        <span>Turn Off Mic</span>
+                        <span>Disconnect Mic</span>
                       </button>
                     )}
                   </div>
