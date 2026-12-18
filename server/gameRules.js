@@ -355,3 +355,144 @@ export function computeValidatedMissionScore({
     score: totalMissionScore,
   };
 }
+
+export function mergeRewardHistory(existing = [], incoming = []) {
+  const map = new Map();
+  for (const item of Array.isArray(existing) ? existing : []) {
+    if (item?.id) map.set(item.id, item);
+  }
+  for (const item of Array.isArray(incoming) ? incoming : []) {
+    if (item?.id && !map.has(item.id)) map.set(item.id, item);
+  }
+  return Array.from(map.values()).slice(-64);
+}
+
+function unionStrings(a = [], b = [], maxLen = 256) {
+  const out = new Set();
+  for (const item of Array.isArray(a) ? a : []) {
+    if (typeof item === "string" && item.trim()) out.add(item.trim());
+    if (out.size >= maxLen) break;
+  }
+  for (const item of Array.isArray(b) ? b : []) {
+    if (typeof item === "string" && item.trim()) out.add(item.trim());
+    if (out.size >= maxLen) break;
+  }
+  return Array.from(out);
+}
+
+function unionMissionIds(a = [], b = []) {
+  const out = new Set();
+  for (const item of [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])]) {
+    const n = Number(item);
+    if (Number.isInteger(n) && VALID_MISSION_IDS.has(n)) out.add(n);
+  }
+  return Array.from(out).sort((x, y) => x - y);
+}
+
+function unionLevelIds(a = [], b = []) {
+  const out = new Set([1]);
+  for (const item of [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])]) {
+    const n = Number(item);
+    if (Number.isInteger(n) && VALID_LEVEL_IDS.has(n)) out.add(n);
+  }
+  return Array.from(out).sort((x, y) => x - y);
+}
+
+function mergeScoreRecord(a = {}, b = {}, mode = "max") {
+  const out = { ...(a && typeof a === "object" ? a : {}) };
+  if (!b || typeof b !== "object") return out;
+  for (const [k, rawV] of Object.entries(b)) {
+    const v = Number(rawV);
+    if (!Number.isFinite(v) || v <= 0) continue;
+    const prev = Number(out[k] || 0);
+    if (mode === "min") {
+      out[k] = prev > 0 ? Math.min(prev, v) : v;
+    } else {
+      out[k] = Math.max(prev, v);
+    }
+  }
+  return out;
+}
+
+/**
+ * Merges two save snapshots monotonically so older/concurrent responses
+ * never erase completed missions, objectives, switches, clues, items, or unlocks.
+ * `preferred` provides live metadata, settings, avatar, and authoritative spendable balances
+ * (coins / rescueKeys when explicitly flagged); `fallback` contributes any progress missing from `preferred`.
+ */
+export function mergeSaveDataMonotonic(preferred, fallback, options = {}) {
+  if (!preferred || typeof preferred !== "object") return fallback || null;
+  if (!fallback || typeof fallback !== "object") return preferred;
+
+  const preferSpendable = Boolean(options.preferSpendable);
+  const completedMissions = unionMissionIds(preferred.completedMissions, fallback.completedMissions);
+  const completedSet = new Set(completedMissions);
+
+  const prefMission = Number(preferred.currentMission) || 1;
+  const fallMission = Number(fallback.currentMission) || 1;
+  const currentMission = options.allowMissionRegression
+    ? prefMission
+    : Math.max(prefMission, fallMission);
+  const currentLevel = MISSION_META[currentMission]?.levelId || Number(preferred.currentLevel) || Number(fallback.currentLevel) || 1;
+
+  const freeRoamFestival = Boolean(
+    preferred.freeRoamFestival || fallback.freeRoamFestival || preferred.campaignCompleted || fallback.campaignCompleted || completedSet.has(18)
+  );
+
+  const prefCoins = Number.isInteger(preferred.coins) ? preferred.coins : 0;
+  const fallCoins = Number.isInteger(fallback.coins) ? fallback.coins : 0;
+  const coins = preferSpendable ? prefCoins : Math.max(prefCoins, fallCoins);
+
+  const prefKeys = Number.isInteger(preferred.rescueKeys) ? preferred.rescueKeys : 0;
+  const fallKeys = Number.isInteger(fallback.rescueKeys) ? fallback.rescueKeys : 0;
+  const rescueKeys = preferSpendable ? prefKeys : Math.max(prefKeys, fallKeys);
+
+  return {
+    ...fallback,
+    ...preferred,
+    saveVersion: 2,
+    currentLevel,
+    currentMission,
+    coins,
+    totalScore: Math.max(Number(preferred.totalScore) || 0, Number(fallback.totalScore) || 0),
+    rescueKeys,
+    completedMissions,
+    campaignCompleted: Boolean(preferred.campaignCompleted || fallback.campaignCompleted || freeRoamFestival),
+    freeRoamFestival,
+    hasSeenIntro: Boolean(preferred.hasSeenIntro || fallback.hasSeenIntro),
+    collectedCoins: unionStrings(preferred.collectedCoins, fallback.collectedCoins, 512),
+    rewardHistory: mergeRewardHistory(fallback.rewardHistory, preferred.rewardHistory),
+    collectedClues: unionStrings(preferred.collectedClues, fallback.collectedClues, 64),
+    collectedFragments: unionStrings(preferred.collectedFragments, fallback.collectedFragments, 64),
+    recoveredLanterns: unionStrings(preferred.recoveredLanterns, fallback.recoveredLanterns, 36),
+    inventoryKeys: unionStrings(
+      preferred.inventoryKeys?.length ? preferred.inventoryKeys : ["key_cottage_porch"],
+      fallback.inventoryKeys?.length ? fallback.inventoryKeys : ["key_cottage_porch"],
+      32
+    ),
+    openedDoors: unionStrings(preferred.openedDoors, fallback.openedDoors, 64),
+    unlockedUpgrades: unionStrings(preferred.unlockedUpgrades, fallback.unlockedUpgrades, 24),
+    completedOptionalChallenges: unionStrings(preferred.completedOptionalChallenges, fallback.completedOptionalChallenges, 48),
+    discoveredRegions: unionLevelIds(preferred.discoveredRegions, fallback.discoveredRegions),
+    unlockedShortcuts: unionStrings(preferred.unlockedShortcuts, fallback.unlockedShortcuts, 48),
+    unlockedAchievements: unionStrings(preferred.unlockedAchievements, fallback.unlockedAchievements, 48),
+    claimedAchievementRewards: unionStrings(preferred.claimedAchievementRewards, fallback.claimedAchievementRewards, 48),
+    claimedRescueKeyRewards: unionStrings(preferred.claimedRescueKeyRewards, fallback.claimedRescueKeyRewards, 48),
+    hintBoosts: unionStrings(preferred.hintBoosts, fallback.hintBoosts, 48),
+    ownedCosmetics: unionStrings(preferred.ownedCosmetics, fallback.ownedCosmetics, 64),
+    missionBestScores: mergeScoreRecord(fallback.missionBestScores, preferred.missionBestScores, "max"),
+    missionBestTimes: mergeScoreRecord(fallback.missionBestTimes, preferred.missionBestTimes, "min"),
+    missionBestStars: mergeScoreRecord(fallback.missionBestStars, preferred.missionBestStars, "max"),
+    progress: {
+      ...(fallback.progress || {}),
+      ...(preferred.progress || {}),
+      deaths: Math.max(Number(preferred.progress?.deaths) || 0, Number(fallback.progress?.deaths) || 0),
+      switchesSolved: unionStrings(preferred.progress?.switchesSolved, fallback.progress?.switchesSolved, 64),
+      completedObjectives: unionStrings(preferred.progress?.completedObjectives, fallback.progress?.completedObjectives, 96),
+      skippedObstacles: unionStrings(preferred.progress?.skippedObstacles, fallback.progress?.skippedObstacles, 64),
+      revealedSecrets: unionStrings(preferred.progress?.revealedSecrets, fallback.progress?.revealedSecrets, 48),
+      collectedMissionItems: unionStrings(preferred.progress?.collectedMissionItems, fallback.progress?.collectedMissionItems, 48),
+    },
+  };
+}
+

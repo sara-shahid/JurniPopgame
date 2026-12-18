@@ -20,6 +20,7 @@ import {
   getDayKey,
   getNextDayResetIso,
   getWeekWindow,
+  mergeRewardHistory,
   migrateLegacySaveFields,
 } from "./server/gameRules.js";
 import {
@@ -115,8 +116,6 @@ app.use((req, res, next) => {
     }
   }
   if (IS_PRODUCTION) {
-    res.setHeader("X-Frame-Options", "SAMEORIGIN");
-    res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
     res.setHeader(
       "Content-Security-Policy",
       [
@@ -130,7 +129,6 @@ app.use((req, res, next) => {
         "worker-src 'self' blob:",
         "object-src 'none'",
         "base-uri 'self'",
-        "frame-ancestors 'self'",
       ].join("; ")
     );
     if (isHttpsRequest(req)) {
@@ -976,10 +974,35 @@ function toPublicUser(userDoc) {
 // ---------------------------------------------------------------------------
 // Storage Abstraction (MongoDB + In-Memory Fallback Parity)
 // ---------------------------------------------------------------------------
+function markMongoTransientFailure(opName, err) {
+  if (cols) {
+    dbStatus = "memory-fallback";
+    const category = classifyMongoError(err);
+    lastDbDiagnostic = {
+      ...lastDbDiagnostic,
+      stage: opName,
+      category,
+      errorCode: err?.code ?? null,
+      errorCodeName: err?.codeName ?? null,
+      errorMessage: redactMongoMessage(err?.message || "MongoDB operation failed"),
+      hint: buildDiagnosticHint(category, err?.message || ""),
+      checkedAt: new Date().toISOString(),
+    };
+    console.warn(`[JurniPop] MongoDB ${opName} failed (${category}); falling back cleanly to memory-fallback.`);
+    scheduleDatabaseReconnect();
+  }
+}
+
 async function findUserByUsername(username) {
   const lower = username.toLowerCase();
   if (cols) {
-    return cols.users.findOne({ usernameLower: lower }, { projection: { _id: 0 } });
+    try {
+      const doc = await cols.users.findOne({ usernameLower: lower }, { projection: { _id: 0 } });
+      if (doc) mem.users.set(doc.userId, doc);
+      return doc;
+    } catch (err) {
+      markMongoTransientFailure("findUserByUsername", err);
+    }
   }
   const uid = mem.usernames.get(lower);
   return uid ? mem.users.get(uid) || null : null;
@@ -988,7 +1011,16 @@ async function findUserByUsername(username) {
 async function findUserById(userId) {
   if (!userId) return null;
   if (cols) {
-    return cols.users.findOne({ userId }, { projection: { _id: 0 } });
+    try {
+      const doc = await cols.users.findOne({ userId }, { projection: { _id: 0 } });
+      if (doc) {
+        mem.users.set(doc.userId, doc);
+        if (doc.usernameLower) mem.usernames.set(doc.usernameLower, doc.userId);
+      }
+      return doc;
+    } catch (err) {
+      markMongoTransientFailure("findUserById", err);
+    }
   }
   return mem.users.get(userId) || null;
 }
@@ -997,14 +1029,24 @@ async function saveUserDoc(userDoc) {
   mem.users.set(userDoc.userId, userDoc);
   mem.usernames.set(userDoc.usernameLower, userDoc.userId);
   if (cols) {
-    await cols.users.updateOne({ userId: userDoc.userId }, { $set: userDoc }, { upsert: true });
+    try {
+      await cols.users.updateOne({ userId: userDoc.userId }, { $set: userDoc }, { upsert: true });
+    } catch (err) {
+      markMongoTransientFailure("saveUserDoc", err);
+    }
   }
 }
 
 async function loadProgressDoc(playerId) {
   let raw = null;
   if (cols) {
-    raw = await cols.progress.findOne({ playerId }, { projection: { _id: 0 } });
+    try {
+      raw = await cols.progress.findOne({ playerId }, { projection: { _id: 0 } });
+      if (raw) mem.progress.set(playerId, raw);
+    } catch (err) {
+      markMongoTransientFailure("loadProgressDoc", err);
+      raw = mem.progress.get(playerId) || null;
+    }
   } else {
     raw = mem.progress.get(playerId) || null;
   }
@@ -1020,14 +1062,22 @@ async function loadProgressDoc(playerId) {
 async function saveProgressDoc(doc) {
   mem.progress.set(doc.playerId, doc);
   if (cols) {
-    await cols.progress.updateOne({ playerId: doc.playerId }, { $set: doc }, { upsert: true });
+    try {
+      await cols.progress.updateOne({ playerId: doc.playerId }, { $set: doc }, { upsert: true });
+    } catch (err) {
+      markMongoTransientFailure("saveProgressDoc", err);
+    }
   }
 }
 
 async function deleteProgressDoc(playerId) {
   mem.progress.delete(playerId);
   if (cols) {
-    await cols.progress.deleteOne({ playerId });
+    try {
+      await cols.progress.deleteOne({ playerId });
+    } catch (err) {
+      markMongoTransientFailure("deleteProgressDoc", err);
+    }
   }
 }
 
@@ -1046,21 +1096,29 @@ async function upsertLeaderboardEntry(entry) {
   mem.leaderboard.set(memKey, nextEntry);
 
   if (cols) {
-    await cols.leaderboard.updateOne(
-      { scope: entry.scope, periodKey: entry.periodKey, userId: entry.userId },
-      { $set: nextEntry },
-      { upsert: true }
-    );
+    try {
+      await cols.leaderboard.updateOne(
+        { scope: entry.scope, periodKey: entry.periodKey, userId: entry.userId },
+        { $set: nextEntry },
+        { upsert: true }
+      );
+    } catch (err) {
+      markMongoTransientFailure("upsertLeaderboardEntry", err);
+    }
   }
 }
 
 async function queryLeaderboard(scope, periodKey, limit = 25) {
   if (cols) {
-    return cols.leaderboard
-      .find({ scope, periodKey }, { projection: { _id: 0 } })
-      .sort({ score: -1, bestTimeSec: 1, updatedAt: 1 })
-      .limit(limit)
-      .toArray();
+    try {
+      return await cols.leaderboard
+        .find({ scope, periodKey }, { projection: { _id: 0 } })
+        .sort({ score: -1, bestTimeSec: 1, updatedAt: 1 })
+        .limit(limit)
+        .toArray();
+    } catch (err) {
+      markMongoTransientFailure("queryLeaderboard", err);
+    }
   }
   const rows = [];
   for (const item of mem.leaderboard.values()) {
@@ -1081,11 +1139,15 @@ async function queryLeaderboard(scope, periodKey, limit = 25) {
 async function getChallengeMapForUser(userId, dayKey, weekKey) {
   const result = new Map();
   if (cols) {
-    const docs = await cols.challenges
-      .find({ userId, periodKey: { $in: [dayKey, weekKey] } }, { projection: { _id: 0 } })
-      .toArray();
-    for (const d of docs) result.set(`${d.periodKey}:${d.challengeId}`, d);
-    return result;
+    try {
+      const docs = await cols.challenges
+        .find({ userId, periodKey: { $in: [dayKey, weekKey] } }, { projection: { _id: 0 } })
+        .toArray();
+      for (const d of docs) result.set(`${d.periodKey}:${d.challengeId}`, d);
+      return result;
+    } catch (err) {
+      markMongoTransientFailure("getChallengeMapForUser", err);
+    }
   }
   for (const ch of CHALLENGES_CATALOG) {
     const pk = ch.period === "daily" ? dayKey : weekKey;
@@ -1098,11 +1160,15 @@ async function getChallengeMapForUser(userId, dayKey, weekKey) {
 async function saveChallengeDoc(doc) {
   mem.challenges.set(`${doc.userId}:${doc.periodKey}:${doc.challengeId}`, doc);
   if (cols) {
-    await cols.challenges.updateOne(
-      { userId: doc.userId, periodKey: doc.periodKey, challengeId: doc.challengeId },
-      { $set: doc },
-      { upsert: true }
-    );
+    try {
+      await cols.challenges.updateOne(
+        { userId: doc.userId, periodKey: doc.periodKey, challengeId: doc.challengeId },
+        { $set: doc },
+        { upsert: true }
+      );
+    } catch (err) {
+      markMongoTransientFailure("saveChallengeDoc", err);
+    }
   }
 }
 
@@ -1162,43 +1228,66 @@ function sanitizeSavePayload(rawBody, existingDoc = null, isRegisteredOwner = fa
   const playerId = sanitizePlayerId(body.playerId);
   if (!playerId) return null;
 
+  const resetMissionId =
+    Number.isInteger(body.resetMissionId) && VALID_MISSION_IDS.has(body.resetMissionId)
+      ? body.resetMissionId
+      : null;
+
   const difficulty = VALID_DIFFICULTIES.has(body.difficulty) ? body.difficulty : existingDoc?.difficulty || "medium";
   const isSolo = body.companionMode === "solo" || body.companionEnabled === false;
   const companionMode = isSolo ? "solo" : "companion";
   const companionEnabled = !isSolo;
-  const currentLevel =
-    Number.isInteger(body.currentLevel) && VALID_LEVEL_IDS.has(body.currentLevel)
-      ? body.currentLevel
-      : existingDoc?.currentLevel || 1;
-  const currentMission =
+
+  const existingCompleted = sanitizeNumberArray(existingDoc?.completedMissions || [], VALID_MISSION_IDS);
+  const incomingCompleted = sanitizeNumberArray(body.completedMissions, VALID_MISSION_IDS);
+  const completedMissions = sanitizeNumberArray([...existingCompleted, ...incomingCompleted], VALID_MISSION_IDS);
+  const completedSet = new Set(completedMissions);
+
+  const requestedMission =
     Number.isInteger(body.currentMission) && VALID_MISSION_IDS.has(body.currentMission)
       ? body.currentMission
       : existingDoc?.currentMission || 1;
+  const currentMission =
+    !resetMissionId &&
+    existingDoc?.currentMission &&
+    completedSet.has(requestedMission) &&
+    existingDoc.currentMission > requestedMission
+      ? existingDoc.currentMission
+      : requestedMission;
+  const currentLevel =
+    MISSION_META[currentMission]?.levelId ||
+    (Number.isInteger(body.currentLevel) && VALID_LEVEL_IDS.has(body.currentLevel)
+      ? body.currentLevel
+      : existingDoc?.currentLevel || 1);
   const checkpoint =
     typeof body.checkpoint === "string" && body.checkpoint.length <= 64
       ? body.checkpoint.trim()
       : `m${currentMission}_start`;
 
-  const collectedClues = sanitizeStringArray(body.collectedClues, 64);
-  const collectedFragments = sanitizeStringArray(body.collectedFragments, 64);
-  const collectedCoins = sanitizeStringArray(body.collectedCoins, 512);
-  const recoveredLanterns = sanitizeStringArray(body.recoveredLanterns, 36);
+  const combineMonotonic = (incomingArr, existingArr, maxLen) =>
+    sanitizeStringArray([...(existingArr || []), ...(incomingArr || [])], maxLen);
+
+  const collectedClues = combineMonotonic(body.collectedClues, existingDoc?.collectedClues, 64);
+  const collectedFragments = combineMonotonic(body.collectedFragments, existingDoc?.collectedFragments, 64);
+  const collectedCoins = combineMonotonic(body.collectedCoins, existingDoc?.collectedCoins, 512);
+  const recoveredLanterns = combineMonotonic(body.recoveredLanterns, existingDoc?.recoveredLanterns, 36);
   const inventoryKeys = Array.isArray(body.inventoryKeys)
-    ? sanitizeStringArray(body.inventoryKeys, 32)
+    ? combineMonotonic(body.inventoryKeys, existingDoc?.inventoryKeys || ["key_cottage_porch"], 32)
     : existingDoc?.inventoryKeys || ["key_cottage_porch"];
-  const openedDoors = Array.isArray(body.openedDoors)
+  const openedDoors = resetMissionId
     ? sanitizeStringArray(body.openedDoors, 64)
-    : existingDoc?.openedDoors || [];
-  const unlockedUpgrades = sanitizeStringArray(body.unlockedUpgrades, 24);
-  const completedMissions = sanitizeNumberArray(body.completedMissions, VALID_MISSION_IDS);
-  const completedOptionalChallenges = sanitizeStringArray(
-    body.completedOptionalChallenges ?? existingDoc?.completedOptionalChallenges ?? [],
+    : combineMonotonic(body.openedDoors, existingDoc?.openedDoors, 64);
+  const unlockedUpgrades = combineMonotonic(body.unlockedUpgrades, existingDoc?.unlockedUpgrades, 24);
+  const completedOptionalChallenges = combineMonotonic(
+    body.completedOptionalChallenges,
+    existingDoc?.completedOptionalChallenges,
     48
   );
   const discoveredRegions = sanitizeNumberArray(
-    Array.isArray(body.discoveredRegions) && body.discoveredRegions.length
-      ? body.discoveredRegions
-      : existingDoc?.discoveredRegions || [1],
+    [
+      ...(existingDoc?.discoveredRegions || [1]),
+      ...(Array.isArray(body.discoveredRegions) ? body.discoveredRegions : []),
+    ],
     VALID_LEVEL_IDS
   );
   if (!discoveredRegions.includes(1)) discoveredRegions.unshift(1);
@@ -1206,22 +1295,20 @@ function sanitizeSavePayload(rawBody, existingDoc = null, isRegisteredOwner = fa
     discoveredRegions.push(currentLevel);
     discoveredRegions.sort((a, b) => a - b);
   }
-  const unlockedShortcuts = sanitizeStringArray(
-    body.unlockedShortcuts ?? existingDoc?.unlockedShortcuts ?? [],
-    48
-  );
+  const unlockedShortcuts = combineMonotonic(body.unlockedShortcuts, existingDoc?.unlockedShortcuts, 48);
   const freeRoamFestival = Boolean(
     body.freeRoamFestival || existingDoc?.freeRoamFestival || body.campaignCompleted || completedMissions.includes(18)
   );
-  const unlockedAchievements = sanitizeStringArray(body.unlockedAchievements, 48);
-  const claimedAchievementRewards = sanitizeStringArray(
-    body.claimedAchievementRewards ?? existingDoc?.claimedAchievementRewards ?? [],
+  const unlockedAchievements = combineMonotonic(body.unlockedAchievements, existingDoc?.unlockedAchievements, 48);
+  const claimedAchievementRewards = combineMonotonic(
+    body.claimedAchievementRewards,
+    existingDoc?.claimedAchievementRewards,
     48
   );
   const claimedRescueKeyRewards = sanitizeStringArray(
     isRegisteredOwner && existingDoc
       ? existingDoc.claimedRescueKeyRewards || []
-      : body.claimedRescueKeyRewards ?? existingDoc?.claimedRescueKeyRewards ?? [],
+      : combineMonotonic(body.claimedRescueKeyRewards, existingDoc?.claimedRescueKeyRewards, 48),
     48
   );
   const clientRescueKeys =
@@ -1232,20 +1319,15 @@ function sanitizeSavePayload(rawBody, existingDoc = null, isRegisteredOwner = fa
         ? existingDoc.rescueKeys
         : 0
       : clientRescueKeys;
-  const hintBoosts = sanitizeStringArray(
-    body.hintBoosts ?? existingDoc?.hintBoosts ?? [],
-    48
-  );
+  const hintBoosts = combineMonotonic(body.hintBoosts, existingDoc?.hintBoosts, 48);
   const campaignCompleted = Boolean(body.campaignCompleted || body.chapterCompleted || existingDoc?.campaignCompleted || freeRoamFestival);
-  const hasSeenIntro = Boolean(body.hasSeenIntro);
+  const hasSeenIntro = Boolean(body.hasSeenIntro || existingDoc?.hasSeenIntro);
 
   // Registered accounts preserve server-authoritative coins/scores/cosmetics against direct client tampering
   const clientCoins = Number.isInteger(body.coins) && body.coins >= 0 ? Math.min(99999, body.coins) : 0;
   const coins = isRegisteredOwner && existingDoc ? Math.max(existingDoc.coins || 0, Math.min(clientCoins, (existingDoc.coins || 0) + 350)) : clientCoins;
 
-  const rawRewards = Array.isArray(body.rewardHistory)
-    ? body.rewardHistory
-    : existingDoc?.rewardHistory || [];
+  const rawRewards = mergeRewardHistory(existingDoc?.rewardHistory, body.rewardHistory);
   const rewardMap = new Map();
   for (const r of rawRewards) {
     if (r && typeof r.id === "string" && typeof r.title === "string") {
@@ -1305,17 +1387,33 @@ function sanitizeSavePayload(rawBody, existingDoc = null, isRegisteredOwner = fa
       typeof rawProgress.checkpointY === "number" && Number.isFinite(rawProgress.checkpointY)
         ? Math.max(0, Math.min(10000, rawProgress.checkpointY))
         : 900,
-    deaths: Number.isInteger(rawProgress.deaths) && rawProgress.deaths >= 0 ? rawProgress.deaths : 0,
-    switchesSolved: sanitizeStringArray(rawProgress.switchesSolved, 64),
-    completedObjectives: sanitizeStringArray(rawProgress.completedObjectives, 96),
-    skippedObstacles: sanitizeStringArray(
-      isRegisteredOwner && existingDoc
-        ? [...(existingDoc.progress?.skippedObstacles || []), ...(rawProgress.skippedObstacles || [])]
-        : rawProgress.skippedObstacles,
-      64
+    deaths: Math.max(
+      Number.isInteger(existingDoc?.progress?.deaths) ? existingDoc.progress.deaths : 0,
+      Number.isInteger(rawProgress.deaths) && rawProgress.deaths >= 0 ? rawProgress.deaths : 0
     ),
-    revealedSecrets: sanitizeStringArray(rawProgress.revealedSecrets, 48),
-    collectedMissionItems: sanitizeStringArray(rawProgress.collectedMissionItems, 48),
+    switchesSolved: resetMissionId
+      ? sanitizeStringArray(rawProgress.switchesSolved, 64)
+      : combineMonotonic(rawProgress.switchesSolved, existingDoc?.progress?.switchesSolved, 64),
+    completedObjectives: resetMissionId
+      ? sanitizeStringArray(rawProgress.completedObjectives, 96)
+      : combineMonotonic(rawProgress.completedObjectives, existingDoc?.progress?.completedObjectives, 96),
+    skippedObstacles: resetMissionId
+      ? sanitizeStringArray(
+          [
+            ...(existingDoc?.progress?.skippedObstacles || []).filter(
+              (id) => typeof id === "string" && !id.startsWith(`${resetMissionId}:`)
+            ),
+            ...(rawProgress.skippedObstacles || []),
+          ],
+          64
+        )
+      : combineMonotonic(rawProgress.skippedObstacles, existingDoc?.progress?.skippedObstacles, 64),
+    revealedSecrets: resetMissionId
+      ? sanitizeStringArray(rawProgress.revealedSecrets, 48)
+      : combineMonotonic(rawProgress.revealedSecrets, existingDoc?.progress?.revealedSecrets, 48),
+    collectedMissionItems: resetMissionId
+      ? sanitizeStringArray(rawProgress.collectedMissionItems, 48)
+      : combineMonotonic(rawProgress.collectedMissionItems, existingDoc?.progress?.collectedMissionItems, 48),
   };
 
   let ownedCosmetics = existingDoc?.ownedCosmetics || [...STARTER_COSMETICS];
@@ -1474,26 +1572,26 @@ app.get("/api/health", async (_req, res) => {
 
 app.post("/api/auth/register", authRateLimiter, async (req, res) => {
   if (!isSameOriginRequest(req)) {
-    return res.status(403).json({ error: "Blocked from outside site." });
+    return res.status(403).json({ error: "Request blocked." });
   }
   const username = sanitizeUsername(req.body?.username);
   const password = typeof req.body?.password === "string" ? req.body.password : "";
   const email = sanitizeEmail(req.body?.email);
 
   if (!username) {
-    return res.status(400).json({ error: "Name must be 3-24 letters, numbers, _ or -." });
+    return res.status(400).json({ error: "Username must be 3 to 24 letters, numbers, _ or -." });
   }
   if (email === null) {
-    return res.status(400).json({ error: "Please enter a right email or leave it empty." });
+    return res.status(400).json({ error: "Please enter a valid email address or leave it empty." });
   }
   if (password.length < 6 || password.length > 128) {
-    return res.status(400).json({ error: "Password must be at least 6 letters or numbers." });
+    return res.status(400).json({ error: "Password must be at least 6 characters long." });
   }
 
   try {
     const existing = await findUserByUsername(username);
     if (existing) {
-      return res.status(409).json({ error: "This player name is already taken." });
+      return res.status(409).json({ error: "That username is already taken." });
     }
 
     const userId = `u_${crypto.randomBytes(8).toString("hex")}`;
@@ -1653,24 +1751,24 @@ app.post("/api/auth/register", authRateLimiter, async (req, res) => {
     });
   } catch (err) {
     console.warn("[JurniPop] Register error:", err.message);
-    return res.status(500).json({ error: "Could not make account. Please try again." });
+    return res.status(500).json({ error: "Could not create your account. Please try again." });
   }
 });
 
 app.post("/api/auth/login", authRateLimiter, async (req, res) => {
   if (!isSameOriginRequest(req)) {
-    return res.status(403).json({ error: "Blocked from outside site." });
+    return res.status(403).json({ error: "Request blocked." });
   }
   const username = sanitizeUsername(req.body?.username);
   const password = typeof req.body?.password === "string" ? req.body.password : "";
   if (!username || !password) {
-    return res.status(400).json({ error: "Please enter both your name and password." });
+    return res.status(400).json({ error: "Please enter both your username and password." });
   }
 
   try {
     const user = await findUserByUsername(username);
     if (!user || !verifyPassword(password, user.passwordHash)) {
-      return res.status(401).json({ error: "Wrong name or password." });
+      return res.status(401).json({ error: "Incorrect username or password." });
     }
 
     let save = await loadProgressDoc(user.userId);
@@ -1754,10 +1852,10 @@ app.get("/api/progress/:playerId", readRateLimiter, async (req, res) => {
 
 app.post("/api/progress/save", mutationRateLimiter, async (req, res) => {
   if (!isSameOriginRequest(req)) {
-    return res.status(403).json({ error: "Blocked from outside site." });
+    return res.status(403).json({ error: "Request blocked." });
   }
   const rawId = sanitizePlayerId(req.body?.playerId);
-  if (!rawId) return res.status(400).json({ error: "Could not read your save details." });
+  if (!rawId) return res.status(400).json({ error: "Could not read your save data." });
 
   const isAccount = await isRegisteredAccountId(rawId);
   if (isAccount && req.authUser?.userId !== rawId) {
@@ -1766,7 +1864,7 @@ app.post("/api/progress/save", mutationRateLimiter, async (req, res) => {
 
   const existing = await loadProgressDoc(rawId);
   const payload = sanitizeSavePayload(req.body, existing, isAccount);
-  if (!payload) return res.status(400).json({ error: "Could not read your save details." });
+  if (!payload) return res.status(400).json({ error: "Could not read your save data." });
 
   try {
     await saveProgressDoc(payload);
@@ -1779,7 +1877,7 @@ app.post("/api/progress/save", mutationRateLimiter, async (req, res) => {
 
 app.delete("/api/progress/:playerId", mutationRateLimiter, async (req, res) => {
   if (!isSameOriginRequest(req)) {
-    return res.status(403).json({ error: "Blocked from outside site." });
+    return res.status(403).json({ error: "Request blocked." });
   }
   const playerId = sanitizePlayerId(req.params.playerId);
   if (!playerId) return res.status(400).json({ error: "Invalid player ID." });
@@ -1803,7 +1901,7 @@ app.delete("/api/progress/:playerId", mutationRateLimiter, async (req, res) => {
 // ---------------------------------------------------------------------------
 app.post("/api/missions/complete", mutationRateLimiter, async (req, res) => {
   if (!isSameOriginRequest(req)) {
-    return res.status(403).json({ error: "Blocked from outside site." });
+    return res.status(403).json({ error: "Request blocked." });
   }
   const missionId = Number(req.body?.missionId);
   if (!Number.isInteger(missionId) || !MISSION_META[missionId]) {
@@ -1850,7 +1948,7 @@ app.post("/api/missions/complete", mutationRateLimiter, async (req, res) => {
     lanternsCollected: req.body?.lanternsCollected,
     missionCoinsEarned: req.body?.missionCoinsEarned,
   });
-  if (!validated) return res.status(400).json({ error: "Could not verify mission finish details." });
+  if (!validated) return res.status(400).json({ error: "Could not check the mission score." });
 
   // Guests receive validated score calculation for summary modal, without writing to account leaderboards
   if (!user) {
@@ -2285,13 +2383,13 @@ app.get("/api/rewards/config", readRateLimiter, (_req, res) => {
     status: adsEnabled ? "connected" : "not_connected",
     unavailableReason: adsEnabled
       ? ""
-      : "Rewarded ads are not connected yet. Play missions or earn badges to collect Rescue Keys.",
+      : "Bonus video ads are not ready yet. Play missions or earn badges to collect Rescue Keys.",
   });
 });
 
 app.post("/api/rewards/claim-keys", mutationRateLimiter, async (req, res) => {
   if (!isSameOriginRequest(req)) {
-    return res.status(403).json({ error: "Blocked from outside site." });
+    return res.status(403).json({ error: "Request blocked." });
   }
   if (!req.authUser) {
     return res.status(401).json({ error: "Sign in to sync Rescue Keys to your account." });
@@ -2354,16 +2452,16 @@ app.post("/api/rewards/claim-keys", mutationRateLimiter, async (req, res) => {
 
 app.post("/api/rewards/use-rescue-key", mutationRateLimiter, async (req, res) => {
   if (!isSameOriginRequest(req)) {
-    return res.status(403).json({ error: "Blocked from outside site." });
+    return res.status(403).json({ error: "Request blocked." });
   }
   if (!req.authUser) {
-    return res.status(401).json({ error: "Sign in to spend account Rescue Keys on server." });
+    return res.status(401).json({ error: "Sign in to spend account Rescue Keys." });
   }
 
   const missionId = Number(req.body?.missionId);
   const obstacleId = typeof req.body?.obstacleId === "string" ? req.body.obstacleId.trim().slice(0, 64) : "";
   if (!Number.isInteger(missionId) || !VALID_MISSION_IDS.has(missionId) || !obstacleId) {
-    return res.status(400).json({ error: "Invalid obstacle skip request." });
+    return res.status(400).json({ error: "Invalid skip request." });
   }
 
   const save = (await loadProgressDoc(req.authUser.userId)) || defaultSaveForUser(req.authUser.userId);
@@ -2395,11 +2493,11 @@ app.post("/api/rewards/use-rescue-key", mutationRateLimiter, async (req, res) =>
 
 app.post("/api/rewards/ad-complete", mutationRateLimiter, async (req, res) => {
   if (!isSameOriginRequest(req)) {
-    return res.status(403).json({ error: "Blocked from outside site." });
+    return res.status(403).json({ error: "Request blocked." });
   }
   if (!isRewardedAdConfigured()) {
     return res.status(503).json({
-      error: "Rewarded ads are not connected on this server.",
+      error: "Bonus video ads are not ready yet.",
       adsEnabled: false,
     });
   }
@@ -2413,10 +2511,10 @@ app.post("/api/rewards/ad-complete", mutationRateLimiter, async (req, res) => {
   const timestamp = Number(req.body?.timestamp);
   const signature = typeof req.body?.signature === "string" ? req.body.signature.trim() : "";
   if (!claimId || !Number.isFinite(timestamp) || !signature) {
-    return res.status(400).json({ error: "Missing verified ad completion proof." });
+    return res.status(400).json({ error: "Missing ad reward check." });
   }
   if (Math.abs(Date.now() - timestamp) > 5 * 60 * 1000) {
-    return res.status(400).json({ error: "Ad reward proof expired." });
+    return res.status(400).json({ error: "Ad reward check timed out. Please try again." });
   }
   if (mem.claimedAdIds.has(claimId)) {
     return res.status(409).json({ error: "This ad reward was already claimed." });
@@ -2429,7 +2527,7 @@ app.post("/api/rewards/ad-complete", mutationRateLimiter, async (req, res) => {
   const sigBuf = Buffer.from(signature, "utf8");
   const expBuf = Buffer.from(expectedSig, "utf8");
   if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
-    return res.status(403).json({ error: "Invalid ad completion signature." });
+    return res.status(403).json({ error: "Could not check this bonus reward." });
   }
 
   const missionId = Number(req.body?.missionId || 1);
@@ -2475,10 +2573,10 @@ app.post("/api/rewards/ad-complete", mutationRateLimiter, async (req, res) => {
 
 app.post("/api/shop/unlock", mutationRateLimiter, async (req, res) => {
   if (!isSameOriginRequest(req)) {
-    return res.status(403).json({ error: "Blocked from outside site." });
+    return res.status(403).json({ error: "Request blocked." });
   }
   if (!req.authUser) {
-    return res.status(401).json({ error: "Please sign in to buy clothes with your coins." });
+    return res.status(401).json({ error: "Please sign in to buy outfits with your coins." });
   }
 
   const itemId = typeof req.body?.itemId === "string" ? req.body.itemId.trim() : "";
@@ -2509,10 +2607,10 @@ app.post("/api/shop/unlock", mutationRateLimiter, async (req, res) => {
 
 app.post("/api/avatar/equip", mutationRateLimiter, async (req, res) => {
   if (!isSameOriginRequest(req)) {
-    return res.status(403).json({ error: "Blocked from outside site." });
+    return res.status(403).json({ error: "Request blocked." });
   }
   if (!req.authUser) {
-    return res.status(401).json({ error: "Please sign in to save your player look." });
+    return res.status(401).json({ error: "Please sign in to save your outfit." });
   }
   const save = (await loadProgressDoc(req.authUser.userId)) || defaultSaveForUser(req.authUser.userId);
   const ownedSet = new Set(save.ownedCosmetics || ["teal_traveler", "saffron_scholar", "ivory_trim", "none"]);

@@ -29,6 +29,7 @@ import {
   Mic,
   MicOff,
   Eye,
+  MapPin,
   X,
 } from "lucide-react";
 import ExpressivePortrait from "./ExpressivePortrait.jsx";
@@ -515,8 +516,33 @@ export default function GameplayHUD({
       : "Voice Off";
 
   const [pressedTouchBtn, setPressedTouchBtn] = useState(null);
+  const [areaBanner, setAreaBanner] = useState(null);
   const pressTimerRef = useRef(null);
+  const areaTimerRef = useRef(null);
+  const lastZoneRef = useRef("");
   const activeTouchPointersRef = useRef(new Map());
+
+  useEffect(() => {
+    const nextZone = (hud?.zoneName || "").trim();
+    if (!nextZone) return;
+    const zoneKey = `${hud?.levelId || 0}:${nextZone}`;
+    if (lastZoneRef.current === zoneKey) return;
+    lastZoneRef.current = zoneKey;
+    setAreaBanner({
+      key: zoneKey,
+      name: nextZone,
+      subtitle: (hud?.zoneSubtitle || "").trim(),
+      region: (hud?.levelName || "").trim(),
+    });
+    if (areaTimerRef.current) clearTimeout(areaTimerRef.current);
+    areaTimerRef.current = setTimeout(() => setAreaBanner(null), 2800);
+  }, [hud?.levelId, hud?.zoneName, hud?.zoneSubtitle, hud?.levelName]);
+
+  useEffect(() => {
+    return () => {
+      if (areaTimerRef.current) clearTimeout(areaTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const releasePointerId = (pointerId) => {
@@ -591,121 +617,157 @@ export default function GameplayHUD({
         />
       )}
 
-      {/* Top-Left Compact Environmental & Stealth Status Strip (shown only when relevant) */}
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        {showSurvivalBar ? (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {hud?.usesAirGauge && (
-              <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#141E30]/90 border border-[#76C7D8]/45 px-2.5 py-1 text-[11px] font-semibold text-[#F4EBDD] shadow">
-                <Wind className="w-3.5 h-3.5 text-[#76C7D8]" />
-                <span>Air</span>
-                <div className="w-16 h-2 rounded-full bg-[#1E3046] overflow-hidden">
-                  <div
-                    className={`h-full transition-all ${
-                      (hud.airLevel ?? 100) < 35 ? "bg-[#E85D2A]" : "bg-[#76C7D8]"
-                    }`}
-                    style={{ width: `${Math.max(0, Math.min(100, hud.airLevel ?? 100))}%` }}
-                  />
+      {/* Top Region Wrapper: Survival Strip + Achievement Toast + Top-Center Area-Entry Banner */}
+      <div className="relative flex flex-col gap-1.5">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          {showSurvivalBar ? (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {hud?.usesAirGauge && (
+                <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#141E30]/90 border border-[#76C7D8]/45 px-2.5 py-1 text-[11px] font-semibold text-[#F4EBDD] shadow">
+                  <Wind className="w-3.5 h-3.5 text-[#76C7D8]" />
+                  <span>Air</span>
+                  <div className="w-16 h-2 rounded-full bg-[#1E3046] overflow-hidden">
+                    <div
+                      className={`h-full transition-all ${
+                        (hud.airLevel ?? 100) < 35 ? "bg-[#E85D2A]" : "bg-[#76C7D8]"
+                      }`}
+                      style={{ width: `${Math.max(0, Math.min(100, hud.airLevel ?? 100))}%` }}
+                    />
+                  </div>
+                  <span className="font-mono text-[10px]">{hud.airLevel ?? 100}%</span>
                 </div>
-                <span className="font-mono text-[10px]">{hud.airLevel ?? 100}%</span>
-              </div>
-            )}
+              )}
 
-            {hud?.usesWarmthGauge && (
-              <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#141E30]/90 border border-[#E8B45B]/45 px-2.5 py-1 text-[11px] font-semibold text-[#F4EBDD] shadow">
-                <Thermometer className="w-3.5 h-3.5 text-[#FF9B42]" />
-                <span>Warmth</span>
-                <div className="w-16 h-2 rounded-full bg-[#1E3046] overflow-hidden">
-                  <div
-                    className={`h-full transition-all ${
-                      (hud.warmthLevel ?? 100) < 30 ? "bg-[#E85D2A]" : "bg-[#FF9B42]"
-                    }`}
-                    style={{ width: `${Math.max(0, Math.min(100, hud.warmthLevel ?? 100))}%` }}
-                  />
+              {hud?.usesWarmthGauge && (
+                <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#141E30]/90 border border-[#E8B45B]/45 px-2.5 py-1 text-[11px] font-semibold text-[#F4EBDD] shadow">
+                  <Thermometer className="w-3.5 h-3.5 text-[#FF9B42]" />
+                  <span>Warmth</span>
+                  <div className="w-16 h-2 rounded-full bg-[#1E3046] overflow-hidden">
+                    <div
+                      className={`h-full transition-all ${
+                        (hud.warmthLevel ?? 100) < 30 ? "bg-[#E85D2A]" : "bg-[#FF9B42]"
+                      }`}
+                      style={{ width: `${Math.max(0, Math.min(100, hud.warmthLevel ?? 100))}%` }}
+                    />
+                  </div>
+                  <span className="font-mono text-[10px]">{hud.warmthLevel ?? 100}%</span>
                 </div>
-                <span className="font-mono text-[10px]">{hud.warmthLevel ?? 100}%</span>
-              </div>
-            )}
+              )}
 
-            {hud?.kiteActive && (
-              <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#141E30]/90 border border-[#E8B45B]/65 px-2.5 py-1 text-[11px] font-bold text-[#FFE59E] shadow">
-                <Compass className="w-3.5 h-3.5 text-[#E8B45B]" />
-                <span>
-                  Kite Flying · Rings {hud.kiteRingsDone ?? 0}/{hud.kiteRingsTotal ?? 0}
-                </span>
-              </div>
-            )}
+              {hud?.kiteActive && (
+                <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#141E30]/90 border border-[#E8B45B]/65 px-2.5 py-1 text-[11px] font-bold text-[#FFE59E] shadow">
+                  <Compass className="w-3.5 h-3.5 text-[#E8B45B]" />
+                  <span>
+                    Kite Flying · Rings {hud.kiteRingsDone ?? 0}/{hud.kiteRingsTotal ?? 0}
+                  </span>
+                </div>
+              )}
 
-            {hud?.windPhase && hud.windPhase !== "calm" && (
-              <div
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold border shadow ${
-                  hud.windShiftWarning
-                    ? "bg-[#B8791B]/95 border-[#FFE59E] text-[#FFE59E] animate-pulse"
-                    : hud.windSheltered
-                    ? "bg-[#1E3046]/90 border-[#8FB7A6] text-[#8FB7A6]"
-                    : hud.windPhase === "blowing" && !hud.kiteActive
-                    ? "bg-[#8A241E]/90 border-[#FFE59E] text-[#FFE59E]"
-                    : "bg-[#1E3046]/90 border-[#76C7D8]/60 text-[#E8FAFF]"
-                }`}
-              >
-                <Wind className="w-3.5 h-3.5" />
-                <span>
-                  {hud.windShiftWarning && hud.pendingWindLabel
-                    ? `Wind Shifting → ${hud.pendingWindLabel}`
-                    : hud.kiteActive
-                    ? hud.windLabel || "Hill Breeze"
-                    : hud.windSheltered
-                    ? "Out of the Wind"
-                    : hud.windPhase === "blowing"
-                    ? "Strong Wind! Hide Behind Rocks"
-                    : "Wind Picking Up!"}
-                </span>
-              </div>
-            )}
+              {hud?.windPhase && hud.windPhase !== "calm" && (
+                <div
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold border shadow ${
+                    hud.windShiftWarning
+                      ? "bg-[#B8791B]/95 border-[#FFE59E] text-[#FFE59E] animate-pulse"
+                      : hud.windSheltered
+                      ? "bg-[#1E3046]/90 border-[#8FB7A6] text-[#8FB7A6]"
+                      : hud.windPhase === "blowing" && !hud.kiteActive
+                      ? "bg-[#8A241E]/90 border-[#FFE59E] text-[#FFE59E]"
+                      : "bg-[#1E3046]/90 border-[#76C7D8]/60 text-[#E8FAFF]"
+                  }`}
+                >
+                  <Wind className="w-3.5 h-3.5" />
+                  <span>
+                    {hud.windShiftWarning && hud.pendingWindLabel
+                      ? `Wind Shifting → ${hud.pendingWindLabel}`
+                      : hud.kiteActive
+                      ? hud.windLabel || "Hill Breeze"
+                      : hud.windSheltered
+                      ? "Out of the Wind"
+                      : hud.windPhase === "blowing"
+                      ? "Strong Wind! Hide Behind Rocks"
+                      : "Wind Picking Up!"}
+                  </span>
+                </div>
+              )}
 
-            {hud?.hasEscort && (
-              <div className="inline-flex items-center gap-1 rounded-lg bg-[#141E30]/90 border border-[#E8B45B]/45 px-2.5 py-1 text-[11px] font-semibold text-[#FFE59E] shadow">
-                <Users className="w-3.5 h-3.5" />
-                <span>{hud.escortFollowing ? "Elder: Coming" : "Elder: Waiting [E]"}</span>
-              </div>
-            )}
+              {hud?.hasEscort && (
+                <div className="inline-flex items-center gap-1 rounded-lg bg-[#141E30]/90 border border-[#E8B45B]/45 px-2.5 py-1 text-[11px] font-semibold text-[#FFE59E] shadow">
+                  <Users className="w-3.5 h-3.5" />
+                  <span>{hud.escortFollowing ? "Elder: Coming" : "Elder: Waiting [E]"}</span>
+                </div>
+              )}
 
-            {(hud?.isHiding || hud?.isSneak) && (
-              <div
-                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold border shadow ${
-                  hud.isHiding
-                    ? "bg-[#2F5D46]/90 border-[#8FB7A6] text-[#F4EBDD]"
-                    : "bg-[#141E30]/90 border-[#DFC498]/45 text-[#DFC498]"
-                }`}
-              >
-                <EyeOff className="w-3.5 h-3.5" />
-                <span>{hud.isHiding ? "Hidden in Cover" : "Sneaking"}</span>
-              </div>
-            )}
+              {(hud?.isHiding || hud?.isSneak) && (
+                <div
+                  className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold border shadow ${
+                    hud.isHiding
+                      ? "bg-[#2F5D46]/90 border-[#8FB7A6] text-[#F4EBDD]"
+                      : "bg-[#141E30]/90 border-[#DFC498]/45 text-[#DFC498]"
+                  }`}
+                >
+                  <EyeOff className="w-3.5 h-3.5" />
+                  <span>{hud.isHiding ? "Hidden in Cover" : "Sneaking"}</span>
+                </div>
+              )}
 
-            {hud?.isSwimming && (
-              <div className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold border bg-[#1B4965]/92 border-[#76C7D8] text-[#FFE59E] shadow">
-                <Waves className="w-3.5 h-3.5 text-[#76C7D8]" />
-                <span>Swimming · [C] Stroke · [Space] Hop</span>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div />
-        )}
+              {hud?.isSwimming && (
+                <div className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold border bg-[#1B4965]/92 border-[#76C7D8] text-[#FFE59E] shadow">
+                  <Waves className="w-3.5 h-3.5 text-[#76C7D8]" />
+                  <span>Swimming · [C] Stroke · [Space] Hop</span>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div />
+          )}
 
-        {/* Achievement Unlock Toast inside Zone 2 */}
-        {achievementToast && (
-          <div className="pointer-events-none flex items-center gap-3 rounded-xl bg-[#141E30]/95 border border-[#E8B45B] px-3.5 py-2 shadow-xl animate-jurni-enter max-w-[320px]">
-            <Trophy className="w-5 h-5 text-[#E8B45B] shrink-0" />
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#E8B45B]">
-                Badge Won!
+          {/* Achievement Unlock Toast inside Zone 2 */}
+          {achievementToast && (
+            <div className="pointer-events-none flex items-center gap-3 rounded-xl bg-[#141E30]/95 border border-[#E8B45B] px-3.5 py-2 shadow-xl animate-jurni-enter max-w-[320px]">
+              <Trophy className="w-5 h-5 text-[#E8B45B] shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#E8B45B]">
+                  Badge Won!
+                </p>
+                <p className="text-sm font-bold text-[#F4EBDD] truncate">{achievementToast.title}</p>
+                {achievementToast.rewardText && (
+                  <p className="text-[11px] font-semibold text-[#8FB7A6] truncate">
+                    ♥ {achievementToast.rewardText}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Area-Entry Location Notification Banner (pinned cleanly near top-center, auto-hides after 2.8s) */}
+        {areaBanner && (
+          <div
+            key={areaBanner.key}
+            data-testid="area-banner"
+            role="status"
+            aria-live="polite"
+            className={`pointer-events-none self-center inline-flex items-center gap-2.5 rounded-xl bg-[#141E30]/92 backdrop-blur-sm border border-[#E8B45B]/75 ring-1 ring-[#FFE59E]/20 px-3.5 py-1.5 sm:px-5 sm:py-2 [@media(max-height:480px)]:px-3 [@media(max-height:480px)]:py-1 shadow-[0_10px_28px_rgba(0,0,0,0.52)] animate-jurni-enter max-w-[92vw] sm:max-w-md ${
+              !showSurvivalBar && !achievementToast
+                ? "md:mt-0.5"
+                : "mt-0.5"
+            }`}
+          >
+            <div className="w-7 h-7 sm:w-8 sm:h-8 [@media(max-height:480px)]:w-6 [@media(max-height:480px)]:h-6 rounded-lg bg-[#1E3046] border border-[#E8B45B]/55 flex items-center justify-center shrink-0">
+              <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#E8B45B]" />
+            </div>
+            <div className="min-w-0 text-left">
+              {areaBanner.region && (
+                <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.14em] text-[#E8B45B]/90 leading-none mb-0.5 truncate [@media(max-height:480px)]:hidden">
+                  {areaBanner.region}
+                </p>
+              )}
+              <p className="text-xs sm:text-sm font-display font-bold text-[#FFE59E] leading-tight truncate">
+                {areaBanner.name}
               </p>
-              <p className="text-sm font-bold text-[#F4EBDD] truncate">{achievementToast.title}</p>
-              {achievementToast.rewardText && (
-                <p className="text-[11px] font-semibold text-[#8FB7A6] truncate">
-                  ♥ {achievementToast.rewardText}
+              {areaBanner.subtitle && (
+                <p className="text-[10px] sm:text-[11px] text-[#DFC498] leading-tight truncate [@media(max-height:480px)]:hidden">
+                  {areaBanner.subtitle}
                 </p>
               )}
             </div>
@@ -1039,6 +1101,7 @@ export default function GameplayHUD({
             </span>
             <span className="font-mono text-[#E8B45B]">
               {hud?.levelName ? `${hud.levelName} · ` : ""}
+              {hud?.zoneName ? `${hud.zoneName} · ` : ""}
               {hud?.missionTitle || "Gulzar Village"}
             </span>
           </div>
