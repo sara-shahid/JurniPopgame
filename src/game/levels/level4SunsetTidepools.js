@@ -13,8 +13,7 @@ export const LEVEL_4_SUNSET_TIDEPOOLS = {
   timeOfDay: "sunset",
   timeLabel: "Warm Sunset",
   defaultAmbience: "coast",
-  defaultZoneName: "Coastal Palm Path",
-  defaultZoneSubtitle: "Timber boardwalk and palm-lined coastal dunes",
+  defaultZoneName: "Sunset Beach Boardwalk",
   worldWidth: 2560,
   worldHeight: 1760,
   spawn: { x: 210, y: 420 },
@@ -26,30 +25,20 @@ export const LEVEL_4_SUNSET_TIDEPOOLS = {
   ambientDarkness: { active: false, alpha: 0 },
 
   terrainZones: [
-    { x: 0, y: 0, w: 2560, h: 1760, texture: "tile_coastal_sand", worldBadge: false, label: "Sandy Shore", subtitle: "Warm sunset sand and quiet sea turtle terrace" },
-    // Coastal Palm Path (Boardwalk & Palm-Lined Upper Dunes)
-    { x: 36, y: 36, w: 2224, h: 500, texture: "tile_forest_grass", worldBadge: false, label: "Coastal Palm Path", subtitle: "Timber boardwalk and palm-lined coastal dunes" },
-    { x: 160, y: 340, w: 2100, h: 180, texture: "tile_wood_pier", badgeX: 180, badgeY: 352, label: "Coastal Palm Path", subtitle: "Timber boardwalk and palm-lined coastal dunes" },
-    // Connecting ramps down from Coastal Palm Path into Sandy Shore
-    { x: 290, y: 520, w: 140, h: 200, texture: "tile_dirt_path" },
-    { x: 1100, y: 520, w: 160, h: 60, texture: "tile_dirt_path" },
-    // Sandy Shore (West Dunes & Turtle Watch Terrace)
-    { x: 36, y: 536, w: 1514, h: 700, texture: "tile_coastal_sand", badgeX: 70, badgeY: 556, label: "Sandy Shore", subtitle: "Warm sunset sand and quiet sea turtle terrace" },
-    { x: 840, y: 540, w: 680, h: 580, texture: "tile_upper_terrace", badgeX: 856, badgeY: 552, label: "Sandy Shore", subtitle: "Turtle Watch Terrace above the evening surf" },
-    // Sunset Cliffs (East Harbor Yard, Cove Storehouse & Mountain Cableway Cliffs)
-    { x: 2260, y: 36, w: 264, h: 500, texture: "tile_mountain_rock", badgeX: 2274, badgeY: 64, label: "Sunset Cliffs", subtitle: "Harbor storehouse overlook and mountain cableway" },
-    { x: 2260, y: 340, w: 220, h: 180, texture: "tile_wood_pier" },
-    { x: 1550, y: 520, w: 974, h: 1204, texture: "tile_mountain_rock", worldBadge: false, label: "Sunset Cliffs", subtitle: "Harbor storehouse overlook and mountain cableway" },
-    { x: 1580, y: 520, w: 780, h: 660, texture: "tile_oldtown_cobble", badgeX: 1596, badgeY: 534, label: "Sunset Cliffs", subtitle: "Harbor storehouse overlook and mountain cableway" },
-    { x: 1560, y: 1180, w: 160, h: 100, texture: "tile_dirt_path" },
-    // Tidepool Garden (Southern Ocean Shoreline, Coral Cove, Dry Middle Sand & Outer Reef Sandbars)
-    { x: 36, y: 1236, w: 2488, h: 488, texture: "tile_river_water", worldBadge: false },
-    { x: 220, y: 1236, w: 1460, h: 400, texture: "tile_river_water", worldBadge: false, label: "Tidepool Garden", subtitle: "Glowing coral tidepools, sandbars, and sunset surf" },
-    { x: 260, y: 1240, w: 460, h: 320, texture: "tile_coastal_sand", badgeX: 274, badgeY: 1252, label: "Tidepool Garden", subtitle: "Coral Cove pools and sunset sandbars" },
+    { x: 0, y: 0, w: 2560, h: 1760, texture: "tile_coastal_sand" },
+    // Southern ocean shoreline + tidal pools
+    { x: 36, y: 1280, w: 2488, h: 444, texture: "tile_river_water" },
+    // Raised sand paths inside tidal cove (passable at low tide!)
+    { x: 260, y: 1240, w: 460, h: 320, texture: "tile_coastal_sand", label: "Coral Cove Beach" },
     { x: 630, y: 1255, w: 100, h: 95, texture: "tile_coastal_sand" },
-    { x: 700, y: 1340, w: 200, h: 120, texture: "tile_coastal_sand" },
-    { x: 860, y: 1320, w: 340, h: 280, texture: "tile_coastal_sand" },
-    { x: 1220, y: 1240, w: 440, h: 260, texture: "tile_coastal_sand" },
+    { x: 700, y: 1340, w: 200, h: 120, texture: "tile_coastal_sand", label: "Dry Middle Sand Path" },
+    { x: 860, y: 1320, w: 340, h: 280, texture: "tile_coastal_sand", label: "Outer Reef Sandbar" },
+    { x: 1220, y: 1240, w: 440, h: 260, texture: "tile_coastal_sand", label: "East Sea Path" },
+    // Seaside Boardwalk & Turtle Nest Beach Terrace
+    { x: 160, y: 340, w: 2180, h: 180, texture: "tile_wood_pier", label: "Sunset Boardwalk" },
+    { x: 840, y: 540, w: 680, h: 580, texture: "tile_upper_terrace", label: "Turtle Watch Terrace" },
+    // East Smuggler Cove & Mountain Lift
+    { x: 1580, y: 520, w: 780, h: 660, texture: "tile_oldtown_cobble", label: "Cove Harbor Yard" },
   ],
 
   waterZones: [
@@ -443,43 +432,11 @@ export const LEVEL_4_SUNSET_TIDEPOOLS = {
     { x: 2310, y: 390, text: "برفیلی چوٹی -> Crystal Frost Ridge" },
   ],
 
-  stairs: [
-    { x: 360, y: 526, label: "Sandy Shore" },
-    { x: 1180, y: 526, label: "Turtle Terrace" },
-    { x: 2305, y: 526, label: "Sunset Cliffs" },
-  ],
-
-  decorProps: [
-    { x: 210, y: 740, texture: "tidepool_pool_decal" },
-    { x: 640, y: 1010, texture: "tidepool_pool_decal" },
-    { x: 660, y: 1310, texture: "tidepool_pool_decal" },
-    { x: 1585, y: 1365, texture: "tidepool_pool_decal" },
-    { x: 220, y: 1140, texture: "beach_shells" },
-    { x: 680, y: 780, texture: "beach_shells" },
-    { x: 780, y: 1335, texture: "beach_shells" },
-    { x: 960, y: 1545, texture: "beach_shells" },
-    { x: 1410, y: 1210, texture: "beach_shells" },
-    { x: 310, y: 270, texture: "sea_grass_tuft" },
-    { x: 890, y: 265, texture: "sea_grass_tuft" },
-    { x: 1450, y: 275, texture: "sea_grass_tuft" },
-    { x: 2040, y: 265, texture: "sea_grass_tuft" },
-    { x: 760, y: 640, texture: "flower_patch" },
-  ],
-
   scenery: [
     { x: 1180, y: 660, texture: "garden_fountain" }, { x: 640, y: 640, texture: "tidepool_rock" },
-    { x: 1460, y: 800, texture: "village_bench" }, { x: 710, y: 365, texture: "village_bench" },
-    { x: 1410, y: 365, texture: "village_bench" }, { x: 1620, y: 400, texture: "village_lamp" },
+    { x: 1460, y: 800, texture: "village_bench" }, { x: 1620, y: 400, texture: "village_lamp" },
     { x: 420, y: 335, texture: "village_lamp" }, { x: 1020, y: 335, texture: "village_lamp" },
-    { x: 2140, y: 335, texture: "village_lamp" }, { x: 1615, y: 1135, texture: "village_lamp" },
     { x: 300, y: 1120, texture: "tidepool_rock" }, { x: 1600, y: 1120, texture: "tidepool_rock" },
-    { x: 2375, y: 1060, texture: "tidepool_rock" }, { x: 2430, y: 820, texture: "tidepool_rock" },
-    { x: 240, y: 600, texture: "coastal_palm" }, { x: 520, y: 620, texture: "coastal_palm" },
-    { x: 180, y: 240, texture: "coastal_palm" }, { x: 640, y: 235, texture: "coastal_palm" },
-    { x: 1210, y: 240, texture: "coastal_palm" }, { x: 1760, y: 235, texture: "coastal_palm" },
-    { x: 810, y: 1110, texture: "coastal_palm" }, { x: 1540, y: 620, texture: "coastal_palm" },
-    { x: 2380, y: 640, texture: "coastal_palm" }, { x: 2410, y: 220, texture: "coastal_palm" },
-    { x: 380, y: 920, texture: "driftwood_log" }, { x: 1490, y: 1140, texture: "driftwood_log" },
-    { x: 2110, y: 1130, texture: "driftwood_log" },
+    { x: 760, y: 640, texture: "flower_patch" },
   ],
 };

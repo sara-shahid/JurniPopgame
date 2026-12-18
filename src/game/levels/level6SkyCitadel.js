@@ -13,8 +13,7 @@ export const LEVEL_6_SKY_CITADEL = {
   timeOfDay: "night",
   timeLabel: "Starlit Citadel",
   defaultAmbience: "night",
-  defaultZoneName: "Lower Citadel Garden",
-  defaultZoneSubtitle: "Sky-Lift arrival gardens overlooking the moat",
+  defaultZoneName: "Sky-Terrace Approach",
   worldWidth: 2560,
   worldHeight: 1760,
   spawn: { x: 220, y: 1260 },
@@ -26,30 +25,15 @@ export const LEVEL_6_SKY_CITADEL = {
   ambientDarkness: { active: true, alpha: 0.34 },
 
   terrainZones: [
-    { x: 0, y: 0, w: 2560, h: 1760, texture: "tile_citadel_stone", worldBadge: false, label: "Lower Citadel Garden", subtitle: "Sky-Lift arrival gardens overlooking the moat" },
-    // Lower Citadel Garden (South-West Sky-Lift Arrival Terrace & Garden Parterres)
-    { x: 36, y: 1168, w: 920, h: 556, texture: "tile_citadel_stone", worldBadge: false, label: "Lower Citadel Garden", subtitle: "Sky-Lift arrival gardens overlooking the moat" },
-    { x: 140, y: 1170, w: 680, h: 420, texture: "tile_upper_terrace", badgeX: 156, badgeY: 1182, label: "Lower Citadel Garden", subtitle: "Sky-Lift arrival gardens overlooking the moat" },
-    { x: 170, y: 1405, w: 620, h: 155, texture: "tile_garden_grass" },
-    // South Wind Terrace (South-East Water Drain & Roof Weight Terrace)
-    { x: 1200, y: 1168, w: 1324, h: 556, texture: "tile_citadel_stone", worldBadge: false, label: "South Wind Terrace", subtitle: "Breezy south battlements and water drain channel" },
-    { x: 1240, y: 1180, w: 960, h: 420, texture: "tile_upper_terrace", badgeX: 1256, badgeY: 1192, label: "South Wind Terrace", subtitle: "Breezy south battlements and water drain channel" },
-    // Starlit reflecting sky moat separating South Approach from Mosaic Courtyard
-    { x: 36, y: 1020, w: 2488, h: 140, texture: "tile_canal_water", badgeX: 60, badgeY: 1032, label: "Starlight Sky Moat", subtitle: "Reflecting sky water crossed by floating platforms" },
-    // Sky Bridge Span (crossing the central Starlight Sky Moat)
-    { x: 1140, y: 990, w: 280, h: 196, texture: "tile_canal_water", worldBadge: false, label: "Sky Bridge", subtitle: "Sun-lit bridge across the Starlight Sky Moat" },
-    // West & East Wing Terraces
-    { x: 160, y: 520, w: 560, h: 460, texture: "tile_citadel_stone", badgeX: 176, badgeY: 532, label: "West Shelter Terrace", subtitle: "West stone terrace, breaker box, and family shelter" },
-    { x: 1840, y: 520, w: 580, h: 460, texture: "tile_citadel_stone", badgeX: 1856, badgeY: 532, label: "East Kite Terrace", subtitle: "East terrace leading to Outer Tower Sky Bell" },
-    // Mosaic Courtyard (Central Citadel Plaza, Sun Mirrors, Fountain & Clinic)
-    { x: 740, y: 520, w: 1080, h: 480, texture: "tile_upper_terrace", badgeX: 756, badgeY: 532, label: "Mosaic Courtyard", subtitle: "Star mosaic plaza, Sun Mirrors, and Sanctuary Clinic" },
-    { x: 820, y: 570, w: 240, h: 130, texture: "tile_garden_grass" },
-    { x: 1500, y: 570, w: 240, h: 130, texture: "tile_garden_grass" },
-    // Connecting Grand Stairway between Mosaic Courtyard & Upper Terrace
-    { x: 1210, y: 492, w: 140, h: 44, texture: "tile_upper_terrace" },
-    // Upper Terrace (Grand Festival Summit & Outer Bell Spire)
-    { x: 940, y: 120, w: 680, h: 380, texture: "tile_upper_terrace", badgeX: 956, badgeY: 132, label: "Upper Terrace", subtitle: "Grand Festival summit and Starlight Wheel" },
-    { x: 2040, y: 120, w: 320, h: 210, texture: "tile_upper_terrace", badgeX: 2056, badgeY: 132, label: "Upper Terrace", subtitle: "Outer bell spire above East Kite Terrace" },
+    { x: 0, y: 0, w: 2560, h: 1760, texture: "tile_citadel_stone" },
+    // Starlit reflecting sky moat separating South Approach from Main Citadel Plaza
+    { x: 36, y: 1020, w: 2488, h: 140, texture: "tile_canal_water" },
+    { x: 140, y: 1170, w: 680, h: 420, texture: "tile_upper_terrace", label: "Sky-Lift Landing" },
+    { x: 740, y: 520, w: 1080, h: 480, texture: "tile_upper_terrace", label: "Main Plaza" },
+    { x: 160, y: 520, w: 560, h: 460, texture: "tile_citadel_stone", label: "West Shelter Terrace" },
+    { x: 1840, y: 520, w: 580, h: 460, texture: "tile_citadel_stone", label: "East Kite Terrace" },
+    { x: 1240, y: 1180, w: 960, h: 420, texture: "tile_citadel_stone", label: "South Wind Terrace" },
+    { x: 940, y: 120, w: 680, h: 380, texture: "tile_upper_terrace", label: "Grand Festival Wheel Square" },
   ],
 
   waterZones: [{ x: 36, y: 1020, w: 2488, h: 140 }],
@@ -375,38 +359,12 @@ export const LEVEL_6_SKY_CITADEL = {
     { x: 1280, y: 540, text: "روشنیوں کا میلہ · Valley Sanctuary & Starlight" },
   ],
 
-  stairs: [
-    { x: 1280, y: 510, label: "Upper Terrace" },
-    { x: 1280, y: 1002, label: "Sky Bridge" },
-    { x: 1280, y: 1176, label: "Sky Bridge" },
-  ],
-
-  decorProps: [
-    { x: 240, y: 1475, texture: "flower_patch" },
-    { x: 480, y: 1475, texture: "flower_patch" },
-    { x: 710, y: 1475, texture: "flower_patch" },
-    { x: 930, y: 635, texture: "flower_patch" },
-    { x: 1630, y: 635, texture: "flower_patch" },
-    { x: 1960, y: 1470, texture: "flower_patch" },
-    { x: 1280, y: 1420, texture: "citadel_mosaic_medallion" },
-    { x: 1890, y: 1380, texture: "citadel_mosaic_medallion" },
-    { x: 2040, y: 740, texture: "citadel_mosaic_medallion" },
-    { x: 410, y: 740, texture: "citadel_mosaic_medallion" },
-  ],
-
   scenery: [
     { x: 1280, y: 760, texture: "garden_fountain" }, { x: 960, y: 580, texture: "village_lamp" },
-    { x: 1600, y: 580, texture: "village_lamp" }, { x: 1020, y: 360, texture: "citadel_arch_pillar" },
-    { x: 1540, y: 360, texture: "citadel_arch_pillar" }, { x: 1280, y: 280, texture: "windmill_hub" },
+    { x: 1600, y: 580, texture: "village_lamp" }, { x: 1020, y: 360, texture: "village_lamp" },
+    { x: 1540, y: 360, texture: "village_lamp" }, { x: 1280, y: 280, texture: "windmill_hub" },
     { x: 240, y: 1200, texture: "citadel_brazier" }, { x: 740, y: 1200, texture: "citadel_brazier" },
     { x: 840, y: 550, texture: "citadel_brazier" }, { x: 1720, y: 550, texture: "citadel_brazier" },
-    { x: 1270, y: 1220, texture: "citadel_brazier" }, { x: 2140, y: 1220, texture: "citadel_brazier" },
     { x: 1890, y: 600, texture: "village_lamp" }, { x: 2290, y: 600, texture: "village_lamp" },
-    { x: 380, y: 1210, texture: "village_lamp" }, { x: 610, y: 1540, texture: "village_lamp" },
-    { x: 990, y: 145, texture: "citadel_arch_pillar" }, { x: 1570, y: 145, texture: "citadel_arch_pillar" },
-    { x: 780, y: 970, texture: "citadel_arch_pillar" }, { x: 1780, y: 970, texture: "citadel_arch_pillar" },
-    { x: 220, y: 1525, texture: "olive_tree" }, { x: 740, y: 1525, texture: "olive_tree" },
-    { x: 860, y: 605, texture: "gulzar_planter" }, { x: 1690, y: 605, texture: "gulzar_planter" },
-    { x: 480, y: 1220, texture: "village_bench" }, { x: 1420, y: 605, texture: "village_bench" },
   ],
 };

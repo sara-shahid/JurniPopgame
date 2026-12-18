@@ -15,3 +15,5 @@ tmp/
 *.log
 npm-debug.log*
 .DS_Store
+.data/
+.noconfig/

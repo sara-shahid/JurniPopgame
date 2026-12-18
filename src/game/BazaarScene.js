@@ -343,7 +343,7 @@ export class BazaarScene extends Phaser.Scene {
     }
 
     if (this.toastBanner) {
-      const topPad = (typeof window !== "undefined" && window.innerHeight <= 480) || h < 420 ? 64 : 102;
+      const topPad = Math.max(36, Math.min(64, h * 0.1));
       this.toastBanner
         .setScale(1 / zoom)
         .setPosition(w / 2, h / 2 - (h / 2 - topPad) / zoom)
@@ -553,17 +553,15 @@ export class BazaarScene extends Phaser.Scene {
         terrainEdgeGfx.strokeRoundedRect(tz.x + 1, tz.y + 1, tz.w - 2, tz.h - 2, 6);
       }
 
-      if (tz.label && tz.worldBadge !== false && tz.w < cfg.worldWidth - 100) {
-        const bx = tz.badgeX ?? tz.x + 14;
-        const by = tz.badgeY ?? tz.y + 10;
+      if (tz.label) {
         this.add
-          .text(bx, by, tz.label, {
+          .text(tz.x + 14, tz.y + 10, tz.label, {
             fontFamily: "Cinzel, Georgia, serif",
             fontSize: "12px",
             fontStyle: "bold",
             color: "#FFE59E",
-            backgroundColor: "rgba(20,30,48,0.72)",
-            padding: { x: 7, y: 2 },
+            backgroundColor: "rgba(42,30,23,0.65)",
+            padding: { x: 6, y: 2 },
           })
           .setDepth(6);
       }
@@ -1110,13 +1108,6 @@ export class BazaarScene extends Phaser.Scene {
       ice_crystal_b: { w: 26, h: 18, offsetY: 6 },
       truck_art_easel: { w: 28, h: 18, offsetY: 12 },
       orchard_mango_tree: { w: 30, h: 22, offsetY: 20 },
-      gulzar_neem_tree: { w: 30, h: 22, offsetY: 20 },
-      coastal_palm: { w: 24, h: 20, offsetY: 24 },
-      kite_festival_stand: { w: 52, h: 26, offsetY: 8 },
-      orchard_basket: { w: 30, h: 20, offsetY: 6 },
-      driftwood_log: { w: 48, h: 16, offsetY: 4 },
-      frost_lantern_post: { w: 16, h: 14, offsetY: 14 },
-      citadel_arch_pillar: { w: 30, h: 24, offsetY: 12, blocksVision: true },
     };
     const propList = [
       ...(this.levelCfg.pillars || []),
@@ -1126,9 +1117,7 @@ export class BazaarScene extends Phaser.Scene {
           sc.texture === "pine_tree" ||
           sc.texture === "pine_tree_snow" ||
           sc.texture === "olive_tree" ||
-          sc.texture === "orchard_mango_tree" ||
-          sc.texture === "gulzar_neem_tree" ||
-          sc.texture === "coastal_palm";
+          sc.texture === "orchard_mango_tree";
         const boxSpec = SOLID_PROP_BOXES[sc.texture] || null;
         const isMovableProp = Boolean(boxSpec?.movable);
         const isSolidProp = isTree || Boolean(boxSpec);
@@ -1137,7 +1126,6 @@ export class BazaarScene extends Phaser.Scene {
           solid: sc.solid ?? isSolidProp,
           isTree,
           isMovableProp,
-          blocksVision: sc.blocksVision ?? Boolean(boxSpec?.blocksVision),
           offsetY: sc.offsetY ?? (isTree ? 18 : boxSpec?.offsetY ?? 0),
           w: sc.w || (isTree ? 28 : boxSpec?.w ?? 40),
           h: sc.h || (isTree ? 24 : boxSpec?.h ?? 34),
@@ -1161,14 +1149,10 @@ export class BazaarScene extends Phaser.Scene {
         tex === "olive_tree" ||
         tex === "pine_tree" ||
         tex === "pine_tree_snow" ||
-        tex === "orchard_mango_tree" ||
-        tex === "gulzar_neem_tree" ||
-        tex === "coastal_palm";
+        tex === "orchard_mango_tree";
       const sprite = this.add.image(p.x, p.y, tex).setDepth(isCanopy ? 46 : 16);
       if (tex === "village_lamp") {
         this.add.circle(p.x, p.y - 12, 34, 0xffe49a, 0.18).setDepth(42);
-      } else if (tex === "frost_lantern_post") {
-        this.add.circle(p.x, p.y - 14, 40, 0xffd27d, 0.2).setDepth(42);
       }
       if (tex === "flower_patch") {
         this.tweens.add({
@@ -1309,7 +1293,7 @@ export class BazaarScene extends Phaser.Scene {
     this.citadelBrazierGlows = [];
 
     if (lid === 1) {
-      // Gulzar Village: Pakistani village bazaar rugs, earthen matka stands, terracotta planters & woven charpoys
+      // Gulzar Village: authentic earthen matka water stands, terracotta planters & woven charpoys outside village courtyards
       for (const b of cfg.buildings || []) {
         if (b.archStyle === "prayer_dome") continue;
         const porchY = b.doorSide === "north" ? b.y - 24 : b.y + b.h + 26;
@@ -1326,29 +1310,13 @@ export class BazaarScene extends Phaser.Scene {
             placeSolidDecor(rightX, porchY, "gulzar_planter", 15, 0.96, 24, 18, 8);
           }
         }
-        const rugY = b.doorSide === "north" ? b.y - 34 : b.y + b.h + 34;
-        if (this.textures.exists("village_bazaar_rug") && this.isSafeDecorSpot(doorCenterX, rugY, 20)) {
-          this.add.image(doorCenterX, rugY, "village_bazaar_rug").setDepth(5).setAlpha(0.88).setScale(0.85);
-        }
       }
-      // Woven rugs on cobble market lanes & courtyard planters/charpoys in village lawns
-      const bazaarRugs = [
-        [1140, 790],
-        [1410, 790],
-        [1280, 950],
-        [720, 560],
-      ];
-      for (const [rx, ry] of bazaarRugs) {
-        if (this.isSafeDecorSpot(rx, ry, 24)) {
-          placeProp(rx, ry, "village_bazaar_rug", 5, 1.0, 0.92);
-        }
-      }
-      for (let i = 0; i < 20; i++) {
+      // Subtle courtyard planters & charpoys on village grass corners (solid & clear of paths)
+      for (let i = 0; i < 18; i++) {
         const px = 120 + Math.round(rand() * (cfg.worldWidth - 240));
         const py = 120 + Math.round(rand() * (cfg.worldHeight - 240));
-        const topTex = topTextureAt(px, py);
-        if (topTex !== "tile_forest_grass" && topTex !== "tile_garden_grass") continue;
-        if (!this.isSafeDecorSpot(px, py, 56) || !farFromPlaced(px, py, 136)) continue;
+        if (topTextureAt(px, py) !== "tile_forest_grass") continue;
+        if (!this.isSafeDecorSpot(px, py, 56) || !farFromPlaced(px, py, 140)) continue;
         if (i % 3 === 0) {
           placeSolidDecor(px, py, "gulzar_charpoy", 13, 0.95, 42, 20, 4);
         } else {
@@ -1356,21 +1324,13 @@ export class BazaarScene extends Phaser.Scene {
         }
       }
     } else if (lid === 2) {
-      // Whispering Kite Hills: layered green hill contour mounds, mountain cairns, wildflowers & colorful kites overhead
-      for (let i = 0; i < 16; i++) {
-        const mx = 140 + Math.round(rand() * (cfg.worldWidth - 280));
-        const my = 120 + Math.round(rand() * (cfg.worldHeight - 240));
-        const topTex = topTextureAt(mx, my);
-        if (topTex !== "tile_forest_grass" && topTex !== "tile_garden_grass") continue;
-        if (!this.isSafeDecorSpot(mx, my, 48) || !farFromPlaced(mx, my, 150)) continue;
-        placeProp(mx, my, "hill_ridge_mound", 5, 0.95 + rand() * 0.25, 0.88);
-      }
-      for (let i = 0; i < 44; i++) {
+      // Kite Hills: wildflower hill shrubs (walkable), trail cairns (solid) & colorful Pakistani patang kites drifting overhead
+      for (let i = 0; i < 42; i++) {
         const px = 90 + Math.round(rand() * (cfg.worldWidth - 180));
         const py = 90 + Math.round(rand() * (cfg.worldHeight - 180));
         const topTex = topTextureAt(px, py);
         if (topTex !== "tile_forest_grass" && topTex !== "tile_mountain_rock") continue;
-        if (!this.isSafeDecorSpot(px, py, 50) || !farFromPlaced(px, py, 94)) continue;
+        if (!this.isSafeDecorSpot(px, py, 50) || !farFromPlaced(px, py, 96)) continue;
         const isCairn = topTex === "tile_mountain_rock" || i % 4 === 0;
         if (isCairn) {
           placeSolidDecor(px, py, "hill_cairn", 13, 0.92, 24, 16, 6);
@@ -1379,52 +1339,38 @@ export class BazaarScene extends Phaser.Scene {
         }
       }
       const kiteKeys = ["sky_kite_amber", "sky_kite_teal", "sky_kite_crimson"];
-      const kiteCount = this.lowGraphics ? 5 : 8;
+      const kiteCount = this.lowGraphics ? 3 : 6;
       for (let i = 0; i < kiteCount; i++) {
-        const kx = 220 + i * 290 + Math.round((rand() - 0.5) * 110);
-        const ky = 160 + (i % 4) * 320 + Math.round((rand() - 0.5) * 90);
+        const kx = 260 + i * 390 + Math.round((rand() - 0.5) * 120);
+        const ky = 170 + (i % 3) * 340 + Math.round((rand() - 0.5) * 90);
         const key = kiteKeys[i % kiteKeys.length];
         if (!this.textures.exists(key)) continue;
-        const sp = this.add.image(kx, ky, key).setDepth(58).setAlpha(0.94).setScale(0.94 + (i % 2) * 0.16);
+        const sp = this.add.image(kx, ky, key).setDepth(58).setAlpha(0.92).setScale(0.92 + (i % 2) * 0.14);
         this.skyKites.push({
           sprite: sp,
           baseX: kx,
           baseY: ky,
           phase: rand() * Math.PI * 2,
-          ampX: 28 + rand() * 20,
-          ampY: 16 + rand() * 12,
+          ampX: 26 + rand() * 18,
+          ampY: 14 + rand() * 12,
         });
       }
     } else if (lid === 3) {
-      // Lotus Canal & Giant Orchard: shoreline reeds, lotus clusters, mooring posts & sunlit orchard baskets
+      // Lotus Canal: shoreline reeds, mooring posts & non-blocking lily clusters strictly away from lotusNodes
       for (const wz of cfg.waterZones || []) {
-        for (let ry = wz.y + 70; ry < wz.y + wz.h - 70; ry += 120) {
+        for (let ry = wz.y + 70; ry < wz.y + wz.h - 70; ry += 125) {
           for (const bankX of [wz.x - 16, wz.x + wz.w + 16]) {
-            if (this.isSafeDecorSpot(bankX, ry, 28) && farFromPlaced(bankX, ry, 60)) {
+            if (this.isSafeDecorSpot(bankX, ry, 28) && farFromPlaced(bankX, ry, 62)) {
               const sp = placeProp(bankX, ry, "canal_reeds", 12, 0.94 + rand() * 0.14);
               if (sp) sp.setFlipX(bankX > wz.x);
             }
           }
         }
-        // Decorative lotus clusters & lily pads inside open canal water away from Night-Lotus Buds & ferries
-        for (let ly = wz.y + 100; ly < wz.y + wz.h - 100; ly += 135) {
-          const lx = wz.x + 52 + Math.round(rand() * Math.max(20, wz.w - 104));
-          if (this.isSafeDecorSpot(lx, ly, 38, true) && farFromPlaced(lx, ly, 88)) {
-            const key = ly % 270 < 135 && this.textures.exists("canal_lotus_cluster")
-              ? "canal_lotus_cluster"
-              : "decor_lily_cluster";
-            placeProp(lx, ly, key, 4, 0.9 + rand() * 0.18, 0.94);
-          }
-        }
-      }
-      // Giant Mango Orchard sunlight dapples & mango harvest baskets
-      for (let i = 0; i < 10; i++) {
-        const ox = 1760 + Math.round(rand() * 600);
-        const oy = 250 + Math.round(rand() * 1240);
-        if (this.isSafeDecorSpot(ox, oy, 48) && farFromPlaced(ox, oy, 120)) {
-          this.add.circle(ox, oy, 56, 0xffe08a, 0.09).setDepth(3);
-          if (i % 2 === 0 && this.textures.exists("orchard_basket")) {
-            placeSolidDecor(ox, oy, "orchard_basket", 13, 0.95, 28, 18, 6);
+        // Decorative lily clusters inside open water clear of ferries, logs, bridges & Night-Lotus pads
+        for (let ly = wz.y + 110; ly < wz.y + wz.h - 110; ly += 155) {
+          const lx = wz.x + 54 + Math.round(rand() * Math.max(20, wz.w - 108));
+          if (this.isSafeDecorSpot(lx, ly, 36, true) && farFromPlaced(lx, ly, 95)) {
+            placeProp(lx, ly, "decor_lily_cluster", 4, 0.9 + rand() * 0.16, 0.92);
           }
         }
       }
@@ -1446,24 +1392,7 @@ export class BazaarScene extends Phaser.Scene {
         }
       }
     } else if (lid === 4) {
-      // Sunset Tidepools: shallow sea-life tidepool decals, coastal tidepool rocks, sea grass & warm sunset glow over ocean water
-      for (const wz of cfg.waterZones || []) {
-        if (wz.y >= 1120) {
-          this.add
-            .rectangle(wz.x + wz.w / 2, wz.y + wz.h / 2, wz.w, wz.h, 0xff8b4a, 0.14)
-            .setDepth(4);
-        }
-      }
-      for (let i = 0; i < 14; i++) {
-        const px = 110 + Math.round(rand() * (cfg.worldWidth - 220));
-        const py = 540 + Math.round(rand() * (cfg.worldHeight - 760));
-        const topTex = topTextureAt(px, py);
-        if (topTex !== "tile_coastal_sand") continue;
-        if (!this.isSafeDecorSpot(px, py, 44) || !farFromPlaced(px, py, 145)) continue;
-        const inTide = (cfg.tideZones || []).some((tz) => px >= tz.x - 16 && px <= tz.x + tz.w + 16 && py >= tz.y - 16 && py <= tz.y + tz.h + 16);
-        if (inTide) continue;
-        placeProp(px, py, "tidepool_pool_decal", 5, 0.88 + rand() * 0.25, 0.92);
-      }
+      // Sunset Tidepools: coastal tidepool rocks (solid), sea grass tufts & shoreline shells (walkable)
       for (let i = 0; i < 48; i++) {
         const px = 84 + Math.round(rand() * (cfg.worldWidth - 168));
         const py = 84 + Math.round(rand() * (cfg.worldHeight - 168));
@@ -1480,20 +1409,7 @@ export class BazaarScene extends Phaser.Scene {
         }
       }
     } else if (lid === 5) {
-      // Crystal Frost Ridge: sculpted snowdrift mounds, frosted shrubs, faceted ice crystals & warm orange hearth glows
-      for (const wz of cfg.warmthZones || []) {
-        if (!wz.showHearth) continue;
-        this.add.circle(wz.x, wz.y, Math.min(wz.radius || 95, 115), 0xff9b42, 0.12).setDepth(5);
-      }
-      for (let i = 0; i < 16; i++) {
-        const sx = 120 + Math.round(rand() * (cfg.worldWidth - 240));
-        const sy = 120 + Math.round(rand() * (cfg.worldHeight - 240));
-        if (topTextureAt(sx, sy) !== "tile_snow_ground") continue;
-        const inIce = (cfg.iceZones || []).some((iz) => sx >= iz.x - 24 && sx <= iz.x + iz.w + 24 && sy >= iz.y - 24 && sy <= iz.y + iz.h + 24);
-        if (inIce) continue;
-        if (!this.isSafeDecorSpot(sx, sy, 48) || !farFromPlaced(sx, sy, 155)) continue;
-        placeProp(sx, sy, "snowdrift_mound", 5, 0.9 + rand() * 0.25, 0.9);
-      }
+      // Crystal Frost: sculpted snow shrubs (walkable) & faceted ice crystal clusters (solid, clear of skating lanes)
       for (let i = 0; i < 42; i++) {
         const px = 88 + Math.round(rand() * (cfg.worldWidth - 176));
         const py = 88 + Math.round(rand() * (cfg.worldHeight - 176));
@@ -1510,19 +1426,7 @@ export class BazaarScene extends Phaser.Scene {
         }
       }
     } else if (lid === 6) {
-      // Sky-Terrace Citadel: geometric mosaic medallions, starlight braziers & drifting sky cloud banks
-      const medallionSpots = [
-        [1280, 760],
-        [480, 1380],
-        [440, 750],
-        [2130, 750],
-        [1280, 280],
-      ];
-      for (const [mx, my] of medallionSpots) {
-        if (this.textures.exists("citadel_mosaic_medallion")) {
-          this.add.image(mx, my, "citadel_mosaic_medallion").setDepth(5).setAlpha(0.9).setScale(1.05);
-        }
-      }
+      // Sky Citadel: ornate starlight braziers around terraces (solid) & drifting sky cloud islands along moat/rims
       const brazierSpots = [
         [770, 550], [1790, 550], [770, 965], [1790, 965],
         [975, 165], [1585, 165], [185, 1210], [780, 1210],
@@ -1534,16 +1438,16 @@ export class BazaarScene extends Phaser.Scene {
           this.citadelBrazierGlows.push({ glow, phase: rand() * Math.PI * 2 });
         }
       }
-      const cloudCount = this.lowGraphics ? 5 : 10;
+      const cloudCount = this.lowGraphics ? 4 : 8;
       for (let i = 0; i < cloudCount; i++) {
-        const cx = 140 + ((i * 290) % (cfg.worldWidth - 220));
+        const cx = 140 + ((i * 330) % (cfg.worldWidth - 220));
         const cy = i % 2 === 0 ? 1055 + (i % 4) * 18 : i % 3 === 0 ? 78 : cfg.worldHeight - 86;
         if (!this.textures.exists("cloud_bank_a")) continue;
         const sp = this.add
           .image(cx, cy, "cloud_bank_a")
           .setDepth(cy > 900 && cy < 1200 ? 3 : 5)
-          .setAlpha(0.62)
-          .setScale(1.08 + (i % 3) * 0.22);
+          .setAlpha(0.56)
+          .setScale(1.05 + (i % 3) * 0.2);
         this.skyClouds.push({
           sprite: sp,
           speedX: 12 + (i % 3) * 6,
@@ -1936,9 +1840,44 @@ export class BazaarScene extends Phaser.Scene {
         .setDepth(18);
       return { ...wv, sprite };
     });
-    this.kiteRingEntities = [];
+    const activeKiteCfg =
+      cfg.kiteCourses?.find((kc) => kc.missionId === this.missionId) || null;
+    this.kiteRingEntities = (cfg.kiteRings || [])
+      .filter((kr) => kr.missionId === this.missionId)
+      .map((kr) => {
+        const done = this.completedObjectives.has(`kitering:${kr.id}`);
+        const sprite = this.add
+          .image(kr.x, kr.y, this.resolveTexture("kite_sky_ring", "flower_patch"))
+          .setDepth(54)
+          .setAlpha(done ? 0.35 : 0.95);
+        if (done) sprite.setTint(0x88d498);
+        return { ...kr, cleared: done, sprite };
+      });
     this.kiteEntity = null;
-    this.setupKiteCourseForMission(this.missionId);
+    if (activeKiteCfg) {
+      const preDone = this.kiteRingEntities.length > 0 && this.kiteRingEntities.every((r) => r.cleared);
+      const launchSprite = this.add
+        .image(activeKiteCfg.launchX, activeKiteCfg.launchY, this.resolveTexture("kite_collectible", "sky_kite_amber"))
+        .setDepth(15)
+        .setVisible(!preDone);
+      const skyKite = this.add
+        .image(activeKiteCfg.launchX, activeKiteCfg.launchY - 46, this.resolveTexture(activeKiteCfg.kiteTexture || "sky_kite_amber", "kite_collectible"))
+        .setDepth(56)
+        .setVisible(false);
+      this.kiteEntity = {
+        ...activeKiteCfg,
+        launched: false,
+        x: activeKiteCfg.launchX,
+        y: activeKiteCfg.launchY - 46,
+        vx: 0,
+        vy: 0,
+        reelBoostUntil: 0,
+        ringsCleared: this.kiteRingEntities.filter((r) => r.cleared).length,
+        totalRings: this.kiteRingEntities.length,
+        launchSprite,
+        skyKite,
+      };
+    }
 
     // Geothermal Steam Valves (Level 5)
     this.steamValveEntities = (cfg.steamValves || []).map((sv) => {
@@ -2955,57 +2894,6 @@ export class BazaarScene extends Phaser.Scene {
     }
   }
 
-  setupKiteCourseForMission(targetMissionId) {
-    const cfg = this.levelCfg;
-    if (!cfg) return;
-    if (this.kiteEntity?.launchSprite) this.kiteEntity.launchSprite.destroy();
-    if (this.kiteEntity?.skyKite) this.kiteEntity.skyKite.destroy();
-    for (const kr of this.kiteRingEntities || []) {
-      kr.sprite?.destroy();
-    }
-    this.kiteStringGfx?.clear();
-
-    const mId = Number(targetMissionId || this.missionId);
-    const activeKiteCfg =
-      cfg.kiteCourses?.find((kc) => kc.missionId === mId) || null;
-    this.kiteRingEntities = (cfg.kiteRings || [])
-      .filter((kr) => kr.missionId === mId)
-      .map((kr) => {
-        const done = this.completedObjectives.has(`kitering:${kr.id}`);
-        const sprite = this.add
-          .image(kr.x, kr.y, this.resolveTexture("kite_sky_ring", "flower_patch"))
-          .setDepth(54)
-          .setAlpha(done ? 0.35 : 0.95);
-        if (done) sprite.setTint(0x88d498);
-        return { ...kr, cleared: done, sprite };
-      });
-    this.kiteEntity = null;
-    if (activeKiteCfg) {
-      const preDone = this.kiteRingEntities.length > 0 && this.kiteRingEntities.every((r) => r.cleared);
-      const launchSprite = this.add
-        .image(activeKiteCfg.launchX, activeKiteCfg.launchY, this.resolveTexture("kite_collectible", "sky_kite_amber"))
-        .setDepth(15)
-        .setVisible(!preDone);
-      const skyKite = this.add
-        .image(activeKiteCfg.launchX, activeKiteCfg.launchY - 46, this.resolveTexture(activeKiteCfg.kiteTexture || "sky_kite_amber", "kite_collectible"))
-        .setDepth(56)
-        .setVisible(false);
-      this.kiteEntity = {
-        ...activeKiteCfg,
-        launched: false,
-        x: activeKiteCfg.launchX,
-        y: activeKiteCfg.launchY - 46,
-        vx: 0,
-        vy: 0,
-        reelBoostUntil: 0,
-        ringsCleared: this.kiteRingEntities.filter((r) => r.cleared).length,
-        totalRings: this.kiteRingEntities.length,
-        launchSprite,
-        skyKite,
-      };
-    }
-  }
-
   setActiveMissionFocus(missionId) {
     const targetId = Number(missionId);
     const meta = getMissionById(targetId);
@@ -3013,13 +2901,6 @@ export class BazaarScene extends Phaser.Scene {
     this.missionId = targetId;
     this.missionMeta = meta;
     this.activeTimedChallenge = null;
-    this.setupKiteCourseForMission(targetId);
-    const cfg = this.levelCfg;
-    if (cfg?.windGust) {
-      const windEnabled =
-        !Array.isArray(cfg.windGust.missions) || cfg.windGust.missions.includes(targetId);
-      this.windGustConfig = windEnabled ? cfg.windGust : null;
-    }
     this.initMissionTimedChallenge();
     this.pushHudUpdate(true);
   }
@@ -3053,44 +2934,6 @@ export class BazaarScene extends Phaser.Scene {
     if (paused && this.player?.body) {
       this.player.body.setVelocity(0, 0);
     }
-  }
-
-  resumeExploring() {
-    this.isFinishing = false;
-    this.isPausedExternal = false;
-    this.isDashing = false;
-    this.isGrappling = false;
-    this.isWaterRecovering = false;
-    this.isPortalTransition = false;
-    this.snareHoldUntil = 0;
-    this.knockbackUntil = 0;
-    this.domHeldKeys.clear();
-    this.virtualStick = { x: 0, y: 0 };
-    this.virtualInput = { left: false, right: false, up: false, down: false, sneak: false };
-    this.moveVel = { x: 0, y: 0 };
-    this.iceVx = 0;
-    this.iceVy = 0;
-    this.lastActionTriggerAt = {};
-    this.input?.keyboard?.resetKeys?.();
-    if (this.physics?.world) {
-      this.physics.world.isPaused = false;
-    }
-    if (this.input) {
-      this.input.enabled = true;
-      if (this.input.keyboard) {
-        this.input.keyboard.enabled = true;
-      }
-    }
-    if (this.player?.body) {
-      this.player.body.enable = true;
-      this.player.body.setVelocity(0, 0);
-      const animDir = this.lastDir || "down";
-      if (this.anims?.exists?.(`hero_idle_${animDir}`)) {
-        this.player.play(`hero_idle_${animDir}`, true);
-      }
-    }
-    soundFX.setMusicState(this.ridingBicycle ? "bicycle" : "exploration");
-    this.pushHudUpdate(true);
   }
 
   setVirtualStick(x, y) {
@@ -3606,47 +3449,19 @@ export class BazaarScene extends Phaser.Scene {
 
     let nextAmbience = this.levelCfg.defaultAmbience || "village";
     let nextZoneName = this.levelCfg.defaultZoneName || this.missionMeta.location || "";
-    let nextZoneSubtitle = this.levelCfg.defaultZoneSubtitle || "";
-    let matchedZone = null;
 
     if (this.insideBuilding) {
       nextAmbience = "interior";
       nextZoneName = this.insideBuilding.name;
-      nextZoneSubtitle = "Inside — walk to the doorway to head outside";
-      this.activeTerrainZone = null;
     } else {
       for (const tz of this.levelCfg.terrainZones || []) {
         if (tz.label && px >= tz.x && px <= tz.x + tz.w && py >= tz.y && py <= tz.y + tz.h) {
-          matchedZone = tz;
+          nextZoneName = tz.label;
         }
-      }
-      if (matchedZone) {
-        const prevTz = this.activeTerrainZone;
-        const seamPad = 14;
-        const stillNearPrev =
-          !forceImmediate &&
-          prevTz &&
-          prevTz !== matchedZone &&
-          px >= prevTz.x - seamPad &&
-          px <= prevTz.x + prevTz.w + seamPad &&
-          py >= prevTz.y - seamPad &&
-          py <= prevTz.y + prevTz.h + seamPad &&
-          !(
-            px >= matchedZone.x + seamPad &&
-            px <= matchedZone.x + matchedZone.w - seamPad &&
-            py >= matchedZone.y + seamPad &&
-            py <= matchedZone.y + matchedZone.h - seamPad
-          );
-
-        const chosenTz = stillNearPrev ? prevTz : matchedZone;
-        this.activeTerrainZone = chosenTz;
-        nextZoneName = chosenTz.label;
-        nextZoneSubtitle = chosenTz.subtitle || this.levelCfg.defaultZoneSubtitle || "";
       }
     }
 
     this.currentZoneName = nextZoneName;
-    this.currentZoneSubtitle = nextZoneSubtitle;
     if (forceImmediate || nextAmbience !== this.currentAmbience) {
       this.currentAmbience = nextAmbience;
       soundFX.setAmbienceZone(nextAmbience);
@@ -4838,14 +4653,31 @@ export class BazaarScene extends Phaser.Scene {
     }
 
     // Bloom Shy Night-Lotus buds when Fanoos shines near them!
+    let newlyBloomedShrine = false;
     const bloomedMissionIds = new Set();
     for (const lt of this.lotusEntities || []) {
       if (lt.bloomed) continue;
       const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, lt.x, lt.y);
       if (this.fanoosActive && dist <= 115) {
-        if (this.bloomLotusNode(lt, true) && lt.missionId) {
-          bloomedMissionIds.add(lt.missionId);
+        lt.bloomed = true;
+        if (lt.id) this.completeObjective(`lotus:${lt.id}`);
+        lt.sprite.setTexture(this.resolveTexture("lotus_pad", "flower_patch"));
+        lt.sprite.setScale(1.18);
+        soundFX.playLotusBloom();
+        if (lt.optionalChallengeId) newlyBloomedShrine = true;
+        if (lt.missionId) bloomedMissionIds.add(lt.missionId);
+        if (!this.triggeredEvents.has("lotus_bloomed")) {
+          this.triggeredEvents.add("lotus_bloomed");
+          this.emitConversation("lotus_bloomed");
         }
+      }
+    }
+    if (newlyBloomedShrine) {
+      const shrineAll = (this.lotusEntities || []).filter(
+        (l) => l.optionalChallengeId === "opt_l3_lotus_shrine"
+      );
+      if (shrineAll.length && shrineAll.every((l) => l.bloomed)) {
+        this.completeOptionalChallenge("opt_l3_lotus_shrine");
       }
     }
     if (bloomedMissionIds.size > 0) {
@@ -4855,101 +4687,6 @@ export class BazaarScene extends Phaser.Scene {
     for (const mId of bloomedMissionIds) {
       this.evaluateMissionCompletion(mId);
     }
-  }
-
-  bloomLotusNode(lt, viaFanoos = false) {
-    if (!lt || lt.bloomed) return false;
-    lt.bloomed = true;
-    if (lt.id) this.completeObjective(`lotus:${lt.id}`);
-    this.markMissionProgress?.();
-    soundFX.playLotusBloom();
-
-    const padTex = this.resolveTexture("lotus_pad", "flower_patch");
-    if (lt.sprite) {
-      if (this.tweens && this.add) {
-        const ring = this.add.circle(lt.x, lt.y, 16, 0xffe59e, 0.45).setDepth(6);
-        this.tweens.add({
-          targets: ring,
-          scale: 2.9,
-          alpha: 0,
-          duration: 520,
-          ease: "Sine.easeOut",
-          onComplete: () => ring.destroy(),
-        });
-
-        for (let i = 0; i < 6; i++) {
-          const ang = (Math.PI * 2 * i) / 6;
-          const petal = this.add
-            .circle(lt.x, lt.y, 4, i % 2 === 0 ? 0xf8bbd0 : 0xffe59e, 0.9)
-            .setDepth(7);
-          this.tweens.add({
-            targets: petal,
-            x: lt.x + Math.cos(ang) * 34,
-            y: lt.y + Math.sin(ang) * 34,
-            alpha: 0,
-            scale: 0.4,
-            duration: 460,
-            ease: "Cubic.easeOut",
-            onComplete: () => petal.destroy(),
-          });
-        }
-
-        this.tweens.killTweensOf(lt.sprite);
-        this.tweens.add({
-          targets: lt.sprite,
-          scaleX: 0.72,
-          scaleY: 1.24,
-          duration: 110,
-          ease: "Sine.easeIn",
-          onComplete: () => {
-            if (!lt.sprite?.scene) return;
-            lt.sprite.setTexture(padTex);
-            lt.sprite.setScale(0.85);
-            this.tweens.add({
-              targets: lt.sprite,
-              scaleX: 1.32,
-              scaleY: 1.32,
-              duration: 170,
-              ease: "Back.easeOut",
-              onComplete: () => {
-                if (!lt.sprite?.scene) return;
-                this.tweens.add({
-                  targets: lt.sprite,
-                  scaleX: 1.18,
-                  scaleY: 1.18,
-                  duration: 130,
-                  ease: "Sine.easeOut",
-                });
-              },
-            });
-          },
-        });
-      } else {
-        lt.sprite.setTexture(padTex);
-        lt.sprite.setScale(1.18);
-      }
-    }
-
-    const label = lt.label || "Night-Lotus Bud";
-    this.showToast(
-      viaFanoos
-        ? `${label} bloomed in your Lamp light!`
-        : `${label} opened into a floating pad!`
-    );
-
-    if (lt.optionalChallengeId === "opt_l3_lotus_shrine") {
-      const shrineAll = (this.lotusEntities || []).filter(
-        (l) => l.optionalChallengeId === "opt_l3_lotus_shrine"
-      );
-      if (shrineAll.length && shrineAll.every((l) => l.bloomed)) {
-        this.completeOptionalChallenge("opt_l3_lotus_shrine");
-      }
-    }
-    if (!this.triggeredEvents.has("lotus_bloomed")) {
-      this.triggeredEvents.add("lotus_bloomed");
-      this.emitConversation("lotus_bloomed");
-    }
-    return true;
   }
 
   updateFrostDoorsAndSundials() {
@@ -5471,27 +5208,6 @@ export class BazaarScene extends Phaser.Scene {
     return true;
   }
 
-  hasInteractionLineOfSight(x1, y1, x2, y2, ignoreRect = null) {
-    LOS_LINE.setTo(x1, y1, x2, y2);
-    for (const rect of this.wallRects || []) {
-      if (ignoreRect && rect === ignoreRect) continue;
-      if (Phaser.Geom.Intersects.LineToRectangle(LOS_LINE, rect)) {
-        return false;
-      }
-    }
-    for (const grp of [this.doorEntities, this.secretWallEntities, this.frostDoorEntities]) {
-      for (const ent of grp || []) {
-        const rect = ent.visionRect;
-        if (!rect || (ignoreRect && rect === ignoreRect)) continue;
-        if (ent.opened || ent.melted) continue;
-        if (Phaser.Geom.Intersects.LineToRectangle(LOS_LINE, rect)) {
-          return false;
-        }
-      }
-    }
-    return true;
-  }
-
   respawnAtCheckpoint(reason = "manual") {
     this.player.body.setVelocity(0, 0);
     this.player.setPosition(this.spawnPos.x, this.spawnPos.y);
@@ -5767,15 +5483,6 @@ export class BazaarScene extends Phaser.Scene {
   activateTaskNode(tn) {
     if (!tn || tn.done) return;
 
-    if (
-      tn.missionId &&
-      tn.missionId !== this.missionId &&
-      !this.completedMissions.has(tn.missionId) &&
-      this.completedMissions.has(this.missionId)
-    ) {
-      this.setActiveMissionFocus(tn.missionId);
-    }
-
     if (tn.requiresFanoos && !this.fanoosActive) {
       soundFX.playDoor(true);
       this.showToast(`Turn on your Lamp [F] at ${tn.label}!`);
@@ -5889,21 +5596,22 @@ export class BazaarScene extends Phaser.Scene {
       }
     }
 
-    if (tn.requiresOrder) {
-      const missingPrev = (this.taskNodeEntities || []).find(
-        (other) =>
-          other.missionId === tn.missionId &&
-          (!tn.orderGroup || other.orderGroup === tn.orderGroup) &&
-          other.order != null &&
-          other.order < tn.requiresOrder &&
-          !other.done
-      );
-      if (missingPrev) {
-        soundFX.playDoor(true);
-        this.showToast(tn.missingOrderMsg || `Finish ${missingPrev.label} first!`);
-        return;
-      }
-    }
+  if (tn.requiresOrder) {
+  const missingPrev = (this.taskNodeEntities || []).find(
+    (other) =>
+      other.missionId === tn.missionId &&
+      other.order != null &&
+      other.order < tn.requiresOrder &&
+      (!tn.orderGroup || other.orderGroup === tn.orderGroup) &&
+      !other.done
+  );
+
+  if (missingPrev) {
+    soundFX.playDoor(true);
+    this.showToast(tn.missingOrderMsg || `Finish ${missingPrev.label} first!`);
+    return;
+  }
+}
 
     if (tn.puzzleId && !tn.done) {
       this.callbacks.onOpenPuzzleModal?.({
@@ -6010,7 +5718,6 @@ export class BazaarScene extends Phaser.Scene {
     if (tn.missionId) {
       this.evaluateMissionCompletion(tn.missionId);
     }
-    this.pushHudUpdate(true);
 
     let progressText =
       tn.doneToast ||
@@ -6395,7 +6102,6 @@ export class BazaarScene extends Phaser.Scene {
         const missingPrev = (this.taskNodeEntities || []).some(
           (other) =>
             other.missionId === tn.missionId &&
-            (!tn.orderGroup || other.orderGroup === tn.orderGroup) &&
             other.order != null &&
             other.order < tn.requiresOrder &&
             !other.done
@@ -6903,7 +6609,7 @@ export class BazaarScene extends Phaser.Scene {
     const add = (kind, entity, tx, ty, maxRange, prompt, verb, bonus = 0, ignoreRect = null) => {
       const dist = Phaser.Math.Distance.Between(px, py, tx, ty);
       if (dist > maxRange) return;
-      if (!this.hasInteractionLineOfSight(px, py, tx, ty, ignoreRect)) return;
+      if (!this.hasLineOfSight(px, py, tx, ty, ignoreRect)) return;
       candidates.push({ kind, entity, tx, ty, dist, score: dist + bonus, prompt, verb });
     };
 
@@ -6913,7 +6619,7 @@ export class BazaarScene extends Phaser.Scene {
           tn.requiresFanoos && !this.fanoosActive
             ? `Use Lamp [F] at ${tn.label}`
             : `[E] ${tn.label}`;
-        add("taskNode", tn, tn.x, tn.y, tn.interactRange || 96, prompt, tn.verb || "Activate", -15);
+        add("taskNode", tn, tn.x, tn.y, 82, prompt, tn.verb || "Activate", -15);
       }
     }
 
@@ -7000,12 +6706,6 @@ export class BazaarScene extends Phaser.Scene {
     for (const dk of this.ducklingEntities || []) {
       if (!dk.rescued) {
         add("duckling", dk, dk.x, dk.y, 72, `[E] Rescue ${dk.label}`, "Rescue", -14);
-      }
-    }
-
-    for (const lt of this.lotusEntities || []) {
-      if (!lt.bloomed) {
-        add("lotus", lt, lt.x, lt.y, lt.interactRange || 114, `[E] Open ${lt.label || "Night-Lotus Bud"}`, "Open Bud", -18);
       }
     }
 
@@ -7332,16 +7032,6 @@ export class BazaarScene extends Phaser.Scene {
 
     if (best.kind === "duckling") {
       this.rescueDuckling(best.entity);
-      return;
-    }
-
-    if (best.kind === "lotus") {
-      const lt = best.entity;
-      if (this.bloomLotusNode(lt, false)) {
-        this.saveCheckpointState();
-        this.pushHudUpdate(true);
-        if (lt.missionId) this.evaluateMissionCompletion(lt.missionId);
-      }
       return;
     }
 
@@ -8339,27 +8029,6 @@ export class BazaarScene extends Phaser.Scene {
             tn.sprite?.setTint(0x9de6b5);
           }
           tn.ring?.setFillStyle(0x88d498, 0.36);
-          if (tn.grantsSpeedBoost) {
-            this.speedBoostUntil = (this.time?.now || 0) + tn.grantsSpeedBoost;
-          }
-          if (tn.spawnFloatKite) {
-            const fk = this.add
-              .image(tn.x, tn.y - 12, this.resolveTexture("sky_kite_amber", "kite_collectible"))
-              .setDepth(58)
-              .setScale(0.92);
-            this.tweens.add({
-              targets: fk,
-              x: tn.x + 56,
-              y: tn.y - 110,
-              alpha: 0,
-              duration: 1700,
-              ease: "Sine.easeOut",
-              onComplete: () => fk.destroy(),
-            });
-          }
-          if (tn.id === "l4_tide_race_post" && this.activeTimedChallenge?.missionId === 12) {
-            this.activeTimedChallenge = null;
-          }
           if (tn.unlocksDoorId) {
             const door = (this.doorEntities || []).find((d) => d.id === tn.unlocksDoorId);
             if (door && !door.opened) this.openDoor(door);
@@ -8585,7 +8254,6 @@ export class BazaarScene extends Phaser.Scene {
     soundFX.playKeyPickup?.() || soundFX.playSwitch(true);
     this.markMissionProgress();
     this.saveCheckpointState();
-    this.evaluateMissionCompletion(obs.missionId || this.missionId);
     this.pushHudUpdate(true);
     this.showToast(`Rescue Key used: skipped "${obs.label}"!`);
     return {
@@ -8637,7 +8305,6 @@ export class BazaarScene extends Phaser.Scene {
     const survivalHud = getSurvivalHudFields(this);
     const sig = [
       this.missionId,
-      this.completedObjectives.size,
       this.coins,
       this.rescueKeys || 0,
       this.lives,
@@ -8660,7 +8327,6 @@ export class BazaarScene extends Phaser.Scene {
       survivalHud.windSheltered ? 1 : 0,
       survivalHud.escortFollowing ? 1 : 0,
       this.insideBuilding?.id || "",
-      this.currentZoneName || "",
       this.companionMode,
       pocketMode,
       interactVerb,
@@ -8709,7 +8375,6 @@ export class BazaarScene extends Phaser.Scene {
       timeOfDay: this.levelCfg.timeOfDay || "afternoon",
       timeLabel: this.levelCfg.timeLabel || "Daytime",
       zoneName: this.currentZoneName || this.levelCfg.defaultZoneName || "",
-      zoneSubtitle: this.currentZoneSubtitle || "",
       difficulty: this.difficultyId,
       coins: this.coins,
       rescueKeys: this.rescueKeys || 0,

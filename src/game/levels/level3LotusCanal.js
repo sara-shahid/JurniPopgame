@@ -13,8 +13,7 @@ export const LEVEL_3_LOTUS_CANAL = {
   timeOfDay: "golden",
   timeLabel: "Golden Afternoon",
   defaultAmbience: "river",
-  defaultZoneName: "Lotus Canal Bank",
-  defaultZoneSubtitle: "Ferry dock, wooden piers, and Night-Lotus steps",
+  defaultZoneName: "Lotus Canal Dock",
   worldWidth: 2560,
   worldHeight: 1760,
   spawn: { x: 220, y: 260 },
@@ -26,27 +25,18 @@ export const LEVEL_3_LOTUS_CANAL = {
   ambientDarkness: { active: false, alpha: 0 },
 
   terrainZones: [
-    { x: 0, y: 0, w: 2560, h: 1760, texture: "tile_garden_grass", worldBadge: false, label: "Lotus Canal Bank", subtitle: "Ferry dock, wooden piers, and Night-Lotus steps" },
-    // West Bank: Lotus Canal Bank (Ferry Dock, North Bridge landing, Night-Lotus Steps & Shrine Bank)
-    { x: 36, y: 36, w: 484, h: 1688, texture: "tile_garden_grass", worldBadge: false, label: "Lotus Canal Bank", subtitle: "Ferry dock, wooden piers, and Night-Lotus steps" },
-    { x: 120, y: 140, w: 392, h: 1440, texture: "tile_dirt_path", badgeX: 140, badgeY: 160, label: "Lotus Canal Bank", subtitle: "Ferry dock, wooden piers, and Night-Lotus steps" },
-    { x: 360, y: 810, w: 152, h: 210, texture: "tile_oldtown_cobble" },
-    { x: 200, y: 1380, w: 312, h: 180, texture: "tile_oldtown_cobble" },
-    // Center Island: Water Garden (Duckling Nest, Lotus Sanctuary & Clean Water Gates)
-    { x: 840, y: 36, w: 520, h: 1688, texture: "tile_garden_grass", worldBadge: false, label: "Water Garden", subtitle: "Lotus Island sanctuary, duckling nest, and water gates" },
-    { x: 860, y: 260, w: 480, h: 1220, texture: "tile_upper_terrace", badgeX: 874, badgeY: 274, label: "Water Garden", subtitle: "Lotus Island sanctuary, duckling nest, and water gates" },
-    { x: 960, y: 1260, w: 320, h: 200, texture: "tile_garden_grass" },
-    // East North & Central: Giant Mango Orchard
-    { x: 1660, y: 36, w: 864, h: 1100, texture: "tile_forest_grass", badgeX: 1690, badgeY: 64, label: "Giant Mango Orchard", subtitle: "Shaded mango groves and watering channels" },
-    { x: 1700, y: 420, w: 680, h: 240, texture: "tile_dirt_path" },
-    { x: 1720, y: 780, w: 640, h: 350, texture: "tile_dirt_path" },
-    // East South: Orchard Courtyard (Bano's Mango Stand, Otter Chime & Sunset Pier)
-    { x: 1660, y: 1136, w: 864, h: 588, texture: "tile_garden_grass", worldBadge: false, label: "Orchard Courtyard", subtitle: "Bano's mango stand, otter chime, and Sunset Pier" },
-    { x: 1720, y: 1160, w: 660, h: 340, texture: "tile_oldtown_cobble", badgeX: 1736, badgeY: 1172, label: "Orchard Courtyard", subtitle: "Bano's mango stand, otter chime, and Sunset Pier" },
-    { x: 2240, y: 1380, w: 220, h: 130, texture: "tile_wood_pier" },
-    // Wide turquoise canals dividing West Bank, Water Garden Island, and Giant Mango Orchard
-    { x: 520, y: 36, w: 320, h: 1688, texture: "tile_canal_water", worldBadge: false },
-    { x: 1360, y: 36, w: 300, h: 1688, texture: "tile_canal_water", worldBadge: false },
+    { x: 0, y: 0, w: 2560, h: 1760, texture: "tile_garden_grass" },
+    // Wide turquoise canals dividing West Dock, Center Lotus Island, and East Mango Orchard
+    { x: 520, y: 36, w: 320, h: 1688, texture: "tile_canal_water" },
+    { x: 1360, y: 36, w: 300, h: 1688, texture: "tile_canal_water" },
+    // West Dock Walkways
+    { x: 120, y: 160, w: 390, h: 1400, texture: "tile_dirt_path", label: "West Canal Bank" },
+    // Center Lotus Island
+    { x: 860, y: 260, w: 480, h: 1220, texture: "tile_upper_terrace", label: "Center Lotus Island" },
+    // East Giant Mango Orchard
+    { x: 1680, y: 180, w: 780, h: 1420, texture: "tile_forest_grass", label: "Giant Mango Orchard" },
+    { x: 1720, y: 420, w: 660, h: 240, texture: "tile_dirt_path" },
+    { x: 1720, y: 1220, w: 660, h: 260, texture: "tile_dirt_path", label: "Orchard Stand & Pier" },
   ],
 
   waterZones: [
@@ -448,7 +438,7 @@ export const LEVEL_3_LOTUS_CANAL = {
   clues: [
     { id: "m3_dock_manifest", missionId: 7, x: 430, y: 460, texture: "clue_scroll" },
     { id: "m3_barge_mark", missionId: 7, x: 960, y: 420, requiresFanoos: true, texture: "clue_footprint" },
-    { id: "m3b_lotus_journal", missionId: 8, x: 400, y: 920, texture: "clue_scroll" },
+    { id: "m3b_lotus_journal", missionId: 8, x: 440, y: 920, texture: "clue_scroll" },
     { id: "m3b_island_sign", missionId: 8, x: 1080, y: 840, texture: "clue_scroll" },
     { id: "m3c_mango_grove", missionId: 9, x: 1770, y: 630, texture: "clue_scroll" },
     { id: "m3c_otter_dock", missionId: 9, x: 1860, y: 1300, texture: "clue_footprint" },
@@ -517,48 +507,16 @@ export const LEVEL_3_LOTUS_CANAL = {
   ],
 
   signboards: [
-    { x: 450, y: 870, text: "کنول کھلائیں · Press [E] or Lamp [F] near Lotus Buds" },
+    { x: 450, y: 870, text: "چراغ سے کنول کھلائیں · Shine Lamp [F] for Lotus" },
     { x: 1820, y: 460, text: "آم کا باغ · Giant Mango Orchard" },
   ],
 
-  stairs: [
-    { x: 492, y: 320, label: "North Bridge" },
-    { x: 878, y: 320, label: "Water Garden" },
-    { x: 2040, y: 1152, label: "Orchard Courtyard" },
-  ],
-
-  decorProps: [
-    { x: 155, y: 660, texture: "flower_patch" },
-    { x: 340, y: 1090, texture: "flower_patch" },
-    { x: 155, y: 1320, texture: "flower_patch" },
-    { x: 1060, y: 600, texture: "flower_patch" },
-    { x: 1020, y: 1340, texture: "flower_patch" },
-    { x: 1200, y: 1300, texture: "flower_patch" },
-    { x: 1750, y: 980, texture: "flower_patch" },
-    { x: 1740, y: 360, texture: "flower_patch" },
-    { x: 2320, y: 1260, texture: "flower_patch" },
-    { x: 2070, y: 1240, texture: "village_bazaar_rug" },
-    { x: 290, y: 600, texture: "village_bazaar_rug" },
-  ],
-
   scenery: [
-    { x: 200, y: 920, texture: "gulzar_neem_tree" }, { x: 200, y: 1220, texture: "gulzar_neem_tree" },
-    { x: 120, y: 480, texture: "gulzar_neem_tree" }, { x: 130, y: 1580, texture: "olive_tree" },
-    { x: 960, y: 160, texture: "gulzar_neem_tree" }, { x: 1240, y: 160, texture: "olive_tree" },
-    { x: 940, y: 1560, texture: "gulzar_neem_tree" }, { x: 1240, y: 1580, texture: "olive_tree" },
-    { x: 1860, y: 320, texture: "orchard_mango_tree" },
+    { x: 200, y: 920, texture: "pine_tree" }, { x: 200, y: 1220, texture: "pine_tree" },
+    { x: 1060, y: 600, texture: "flower_patch" }, { x: 1860, y: 320, texture: "orchard_mango_tree" },
     { x: 2060, y: 310, texture: "orchard_mango_tree" }, { x: 2240, y: 320, texture: "orchard_mango_tree" },
-    { x: 2360, y: 720, texture: "orchard_mango_tree" }, { x: 1920, y: 540, texture: "orchard_mango_tree" },
-    { x: 2260, y: 520, texture: "orchard_mango_tree" }, { x: 2120, y: 820, texture: "orchard_mango_tree" },
-    { x: 2350, y: 1040, texture: "orchard_mango_tree" }, { x: 2430, y: 360, texture: "orchard_mango_tree" },
-    { x: 1890, y: 1240, texture: "orchard_basket" }, { x: 2255, y: 1290, texture: "orchard_basket" },
-    { x: 1950, y: 455, texture: "orchard_basket" }, { x: 2320, y: 600, texture: "orchard_basket" },
+    { x: 2360, y: 720, texture: "orchard_mango_tree" }, { x: 1750, y: 980, texture: "flower_patch" },
     { x: 430, y: 360, texture: "village_lamp" }, { x: 960, y: 390, texture: "village_lamp" },
-    { x: 420, y: 760, texture: "village_lamp" }, { x: 1280, y: 420, texture: "village_lamp" },
-    { x: 1760, y: 1210, texture: "village_lamp" }, { x: 2260, y: 1380, texture: "village_lamp" },
-    { x: 1820, y: 1200, texture: "village_bench" }, { x: 230, y: 640, texture: "village_bench" },
-    { x: 1120, y: 1260, texture: "village_bench" }, { x: 2360, y: 1580, texture: "village_bench" },
-    { x: 350, y: 1410, texture: "gulzar_planter" }, { x: 1920, y: 1175, texture: "gulzar_planter" },
-    { x: 2210, y: 1175, texture: "gulzar_planter" },
+    { x: 1820, y: 1200, texture: "village_bench" },
   ],
 };

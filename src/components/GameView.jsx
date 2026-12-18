@@ -58,8 +58,7 @@ export default function GameView({
     levelMissions: [],
     timeOfDay: missionMeta.timeOfDay || "afternoon",
     timeLabel: missionMeta.timeLabel || "Daytime",
-    zoneName: "",
-    zoneSubtitle: "",
+    zoneName: missionMeta.location || "",
     difficulty,
     coins: saveData?.coins || 0,
     lanternsRecovered: saveData?.recoveredLanterns?.length || 0,
@@ -388,16 +387,10 @@ export default function GameView({
   }, [missionId, difficulty, restartSeed]);
 
   useEffect(() => {
-    const shouldPause = isPaused || Boolean(failedState) || helpOpen || Boolean(activePuzzle);
-    sceneRef.current?.setPaused?.(shouldPause);
-    if (!shouldPause) {
+    sceneRef.current?.setPaused?.(isPaused || Boolean(failedState) || helpOpen || Boolean(activePuzzle));
+    if (!isPaused && !failedState && !helpOpen && !activePuzzle) {
       containerRef.current?.focus?.({ preventScroll: true });
-      const rafId = requestAnimationFrame(() => {
-        containerRef.current?.focus?.({ preventScroll: true });
-      });
-      return () => cancelAnimationFrame(rafId);
     }
-    return undefined;
   }, [isPaused, failedState, helpOpen, activePuzzle]);
 
   useEffect(() => {
@@ -485,7 +478,7 @@ export default function GameView({
     if (!rewardsConfig?.adsEnabled) {
       setHelpError(
         rewardsConfig?.unavailableReason ||
-          "Bonus video ads are not ready yet. Play missions or earn badges to collect Rescue Keys."
+          "Rewarded ads are not connected yet. Play missions or earn badges to collect Rescue Keys."
       );
       return;
     }
@@ -506,7 +499,7 @@ export default function GameView({
         setHelpStatus("Bonus reward added!");
       }
     } catch (err) {
-      setHelpError(err?.message || "Could not check this ad bonus.");
+      setHelpError(err?.message || "Rewarded ad bonus could not be verified.");
     } finally {
       setHelpBusy(false);
     }
