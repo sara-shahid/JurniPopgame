@@ -616,8 +616,8 @@ export function resolveMissionGuidance(sceneOrSnapshot = {}) {
         obstacleId: "l2_m5_windmill_1",
         obstacleKind: "taskNode",
         obstacleLabel: "West Hill Windmill #1",
-        objective: "Spin West Hill Windmill #1 in sequence [E]",
-        hint1: "Spin the 3 Hill Windmills in strict order: #1 West -> #2 Ridge -> #3 Lookout!",
+        objective: "Spin West Hill Windmill #1 first [E]",
+        hint1: "Spin the 3 Hill Windmills in order: #1 West -> #2 Ridge -> #3 Lookout!",
         hint2: "Walk north-west on Chime Terrace to Windmill #1 and press [E].",
         hint3: "1. Go north-west above Chime Terrace to West Hill Windmill #1. 2. Press [E] to set its sails spinning.",
         target: { x: 940, y: 610, label: "Spin Windmill #1 [E]" },
@@ -962,11 +962,11 @@ export function resolveMissionGuidance(sceneOrSnapshot = {}) {
       obstacleId: lt.id,
       obstacleKind: "lotus",
       obstacleLabel: lt.label,
-      objective: `Shine your Lamp [F] near ${lt.label} to open it`,
-      hint1: "Closed Night-Lotus buds open into safe stepping pads when your Lamp [F] is ON!",
-      hint2: "Press [F] to turn on your Lamp and step close to each closed lotus bud across West Canal.",
-      hint3: "1. Press [F] to turn on your Lamp. 2. Walk or swim close to all 3 lotus buds in West Canal.",
-      target: { x: lt.x, y: lt.y, label: `Open ${lt.label} [F]` },
+      objective: `Press [E] near ${lt.label} to open it`,
+      hint1: "Closed Night-Lotus buds open into safe floating pads when you press [E] near them (or shine your Lamp [F])!",
+      hint2: `Walk to the West Bank edge or swim close to ${lt.label} and press [E] to open it.`,
+      hint3: `1. Move beside ${lt.label} on the West Bank or in the canal. 2. Press [E] (or shine Lamp [F]) to bloom it into a pad.`,
+      target: { x: lt.x, y: lt.y, label: `Open ${lt.label} [E]` },
     }));
 
     return finalizeGuidance(mId, [

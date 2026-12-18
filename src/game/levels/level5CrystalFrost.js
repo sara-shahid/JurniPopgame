@@ -13,7 +13,8 @@ export const LEVEL_5_CRYSTAL_FROST = {
   timeOfDay: "dusk",
   timeLabel: "Frosty Dusk",
   defaultAmbience: "snow",
-  defaultZoneName: "Frost Ridge Trail",
+  defaultZoneName: "Snow Trail",
+  defaultZoneSubtitle: "Cableway path, warm fire pots, and pine snowdrifts",
   worldWidth: 2560,
   worldHeight: 1760,
   spawn: { x: 220, y: 1480 },
@@ -29,12 +30,28 @@ export const LEVEL_5_CRYSTAL_FROST = {
   coldMissions: [13, 14, 15],
 
   terrainZones: [
-    { x: 0, y: 0, w: 2560, h: 1760, texture: "tile_snow_ground" },
-    { x: 120, y: 1360, w: 1320, h: 200, texture: "tile_snow_path", label: "Cableway Snow Path" },
-    { x: 340, y: 720, w: 660, h: 520, texture: "tile_ice_patch", label: "Crystal Pond Ice Trail" },
-    { x: 1020, y: 820, w: 580, h: 520, texture: "tile_snow_path", label: "Warm Camp & Slope Trail" },
-    { x: 1620, y: 820, w: 720, h: 580, texture: "tile_snow_path", label: "Windy Ridge Trail" },
-    { x: 1320, y: 140, w: 1080, h: 640, texture: "tile_cave_floor", label: "Crystal Warm-Water Cave" },
+    { x: 0, y: 0, w: 2560, h: 1760, texture: "tile_snow_ground", worldBadge: false, label: "Snow Trail", subtitle: "Cableway path, warm fire pots, and pine snowdrifts" },
+    // Snow Trail (Arrival Cableway, West Pine Trail & Southern Snow Path)
+    { x: 36, y: 1260, w: 980, h: 464, texture: "tile_snow_ground", worldBadge: false, label: "Snow Trail", subtitle: "Cableway path, warm fire pots, and pine snowdrifts" },
+    { x: 36, y: 380, w: 294, h: 880, texture: "tile_snow_ground", worldBadge: false, label: "Snow Trail", subtitle: "Quiet pine trail beside the frozen lake" },
+    { x: 120, y: 1360, w: 1280, h: 200, texture: "tile_snow_path", badgeX: 138, badgeY: 1372, label: "Snow Trail", subtitle: "Cableway path, warm fire pots, and pine snowdrifts" },
+    { x: 180, y: 650, w: 130, h: 720, texture: "tile_snow_path" },
+    { x: 370, y: 1240, w: 160, h: 125, texture: "tile_snow_path" },
+    // Frozen Lake (Crystal Ice Pond, Thin Ice Slabs & Warmth Lodge North Shore)
+    { x: 330, y: 360, w: 685, h: 900, texture: "tile_snow_ground", worldBadge: false, label: "Frozen Lake", subtitle: "Slippery pond ice, Warmth Lodge, and snow rim" },
+    { x: 340, y: 720, w: 660, h: 520, texture: "tile_ice_patch", badgeX: 356, badgeY: 734, label: "Frozen Lake", subtitle: "Slippery pond ice, Warmth Lodge, and snow rim" },
+    { x: 460, y: 650, w: 460, h: 80, texture: "tile_snow_path" },
+    // Frosty Mountain Camp (Warm Camp Pass, Hot-Water Tap & Snowball Shelters)
+    { x: 1015, y: 785, w: 600, h: 939, texture: "tile_snow_ground", worldBadge: false, label: "Frosty Mountain Camp", subtitle: "Warm campfires, Stone Shelters, and Snowball Chutes" },
+    { x: 1020, y: 820, w: 580, h: 520, texture: "tile_snow_path", badgeX: 1034, badgeY: 832, label: "Frosty Mountain Camp", subtitle: "Warm campfires, Stone Shelters, and Snowball Chutes" },
+    // Crystal Pass (Crystal Warm-Water Cave & Northern Alpine Approach)
+    { x: 36, y: 36, w: 1280, h: 350, texture: "tile_snow_ground", worldBadge: false, label: "Crystal Pass", subtitle: "Alpine pass above Warmth Lodge toward Crystal Cave" },
+    { x: 1300, y: 36, w: 1224, h: 750, texture: "tile_snow_ground", worldBadge: false, label: "Crystal Pass", subtitle: "Glowing ice crystals and warm spring cavern" },
+    { x: 1320, y: 140, w: 1080, h: 640, texture: "tile_cave_floor", badgeX: 1354, badgeY: 168, label: "Crystal Pass", subtitle: "Glowing ice crystals and warm spring cavern" },
+    // Windy Sky-Lift Ridge (Sky-Lift Machine & Summit Lift Portal)
+    { x: 1615, y: 785, w: 909, h: 939, texture: "tile_snow_ground", worldBadge: false, label: "Windy Sky-Lift Ridge", subtitle: "High ridge shelter and frozen Sky-Lift Machine" },
+    { x: 1620, y: 820, w: 720, h: 580, texture: "tile_snow_path", badgeX: 1634, badgeY: 832, label: "Windy Sky-Lift Ridge", subtitle: "High ridge shelter and frozen Sky-Lift Machine" },
+    { x: 2330, y: 1130, w: 150, h: 160, texture: "tile_snow_path" },
   ],
 
   waterZones: [],
@@ -394,12 +411,44 @@ export const LEVEL_5_CRYSTAL_FROST = {
     { x: 2320, y: 1170, text: "آسمانی قلعہ -> Sky-Terrace Citadel" },
   ],
 
+  stairs: [
+    { x: 450, y: 1348, label: "Frozen Lake" },
+    { x: 1018, y: 1155, label: "Mountain Camp" },
+    { x: 1510, y: 815, label: "Crystal Pass" },
+    { x: 1615, y: 1100, label: "Sky-Lift Ridge" },
+  ],
+
+  decorProps: [
+    { x: 160, y: 1210, texture: "snowdrift_mound" },
+    { x: 840, y: 1610, texture: "snowdrift_mound" },
+    { x: 1420, y: 1620, texture: "snowdrift_mound" },
+    { x: 2290, y: 1480, texture: "snowdrift_mound" },
+    { x: 360, y: 240, texture: "snowdrift_mound" },
+    { x: 980, y: 220, texture: "snowdrift_mound" },
+    { x: 210, y: 1120, texture: "snow_shrub" },
+    { x: 890, y: 1310, texture: "snow_shrub" },
+    { x: 1360, y: 1300, texture: "snow_shrub" },
+    { x: 1710, y: 1440, texture: "snow_shrub" },
+    { x: 2410, y: 940, texture: "snow_shrub" },
+  ],
+
   scenery: [
     { x: 220, y: 980, texture: "pine_tree_snow" }, { x: 240, y: 520, texture: "pine_tree_snow" },
-    { x: 1020, y: 540, texture: "pine_tree_snow" }, { x: 1420, y: 1360, texture: "snow_boulder" },
+    { x: 160, y: 240, texture: "pine_tree_snow" }, { x: 540, y: 180, texture: "pine_tree_snow" },
+    { x: 1020, y: 540, texture: "pine_tree_snow" }, { x: 1180, y: 220, texture: "pine_tree_snow" },
+    { x: 1960, y: 1480, texture: "pine_tree_snow" }, { x: 2340, y: 1580, texture: "pine_tree_snow" },
+    { x: 640, y: 1620, texture: "pine_tree_snow" }, { x: 1420, y: 1360, texture: "snow_boulder" },
     { x: 1760, y: 1080, texture: "snow_boulder" }, { x: 1940, y: 960, texture: "snow_boulder" },
-    { x: 2240, y: 820, texture: "snow_boulder" }, { x: 1960, y: 1480, texture: "pine_tree_snow" },
+    { x: 2240, y: 820, texture: "snow_boulder" }, { x: 1200, y: 1580, texture: "snow_boulder" },
     { x: 1620, y: 310, texture: "ice_crystal_a" }, { x: 1980, y: 300, texture: "ice_crystal_b" },
     { x: 460, y: 660, texture: "ice_crystal_a" }, { x: 960, y: 660, texture: "ice_crystal_b" },
+    { x: 1420, y: 660, texture: "ice_crystal_a" }, { x: 1990, y: 660, texture: "ice_crystal_b" },
+    { x: 2270, y: 360, texture: "ice_crystal_a" },
+    { x: 350, y: 1360, texture: "frost_lantern_post" },
+    { x: 990, y: 1360, texture: "frost_lantern_post" },
+    { x: 1680, y: 1340, texture: "frost_lantern_post" },
+    { x: 2150, y: 1220, texture: "frost_lantern_post" },
+    { x: 510, y: 685, texture: "frost_lantern_post" },
+    { x: 1445, y: 790, texture: "frost_lantern_post" },
   ],
 };
