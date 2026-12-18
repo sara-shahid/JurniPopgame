@@ -44,6 +44,7 @@ import {
   createDefaultSave,
   getOrCreatePlayerId,
   loadPlayerProgress,
+  mergeSaveDataMonotonic,
   resetPlayerProgress,
   savePlayerProgress,
   setActivePlayerId,
@@ -128,7 +129,11 @@ export default function App() {
       syncPendingProgress(playerId)
         .then((res) => {
           if (res?.synced && res.save) {
-            setSaveData(res.save);
+            setSaveData((prev) => {
+              const merged = mergeSaveDataMonotonic(res.save, prev, { preferSpendable: true });
+              writeLocalSave(merged);
+              return merged;
+            });
             if (res.source) setDbMode(res.source);
           }
         })
@@ -166,11 +171,12 @@ export default function App() {
     [playerId]
   );
 
-  const persistSave = useCallback(async (nextSave) => {
+  const persistSave = useCallback(async (nextSave, saveOptions = {}) => {
     setSaveData(nextSave);
     setHasExistingSave(true);
-    const res = await savePlayerProgress(nextSave);
+    const res = await savePlayerProgress(nextSave, saveOptions);
     if (res?.source) setDbMode(res.source);
+    return res;
   }, []);
 
   const handleAuthSuccess = async (res) => {
@@ -359,7 +365,7 @@ export default function App() {
         skippedObstacles: filteredSkippedObstacles,
       },
     };
-    await persistSave(next);
+    await persistSave(next, { resetMissionId: missionId });
     setCompletedSummary(null);
     setIsPaused(false);
     setShowAtlas(false);
@@ -510,8 +516,11 @@ export default function App() {
             claimRescueKeyReward({ kind: "achievement", rewardId: achievementId })
               .then((res) => {
                 if (res?.save) {
-                  writeLocalSave(res.save);
-                  setSaveData(res.save);
+                  setSaveData((curr) => {
+                    const merged = mergeSaveDataMonotonic(res.save, curr, { preferSpendable: true });
+                    writeLocalSave(merged);
+                    return merged;
+                  });
                 }
               })
               .catch(() => {});
@@ -614,7 +623,11 @@ export default function App() {
           ...(patch.progress?.collectedMissionItems || []),
         ])
       );
-      const curMission = patch.currentMission || prev.currentMission;
+      const prevCompleted = new Set(prev.completedMissions || []);
+      const curMission =
+        patch.currentMission && !prevCompleted.has(patch.currentMission)
+          ? patch.currentMission
+          : prev.currentMission || patch.currentMission || 1;
       const nextRescueKeys = Number.isInteger(patch.rescueKeys)
         ? Math.max(0, Math.min(99, patch.rescueKeys))
         : prev.rescueKeys || 0;
@@ -723,8 +736,11 @@ export default function App() {
             hintBoosts: summary.hintBoosts || saveData.hintBoosts || [],
           });
           if (serverRes?.save) {
-            writeLocalSave(serverRes.save);
-            setSaveData(serverRes.save);
+            setSaveData((prev) => {
+              const merged = mergeSaveDataMonotonic(serverRes.save, prev, { preferSpendable: true });
+              writeLocalSave(merged);
+              return merged;
+            });
             setHasExistingSave(true);
           }
           setCompletedSummary({
@@ -1148,8 +1164,11 @@ export default function App() {
           currentUser={currentUser}
           onSyncServerSave={(srvSave) => {
             if (srvSave) {
-              writeLocalSave(srvSave);
-              setSaveData(srvSave);
+              setSaveData((prev) => {
+                const merged = mergeSaveDataMonotonic(srvSave, prev, { preferSpendable: true });
+                writeLocalSave(merged);
+                return merged;
+              });
               setHasExistingSave(true);
             }
           }}
@@ -1251,7 +1270,10 @@ export default function App() {
             setCompletedSummary(null);
             handleStartMission(nextId);
           }}
-          onKeepExploring={() => setCompletedSummary(null)}
+          onKeepExploring={() => {
+            setCompletedSummary(null);
+            sceneRef.current?.resumeExploring?.();
+          }}
           onOpenAtlas={() => setShowAtlas(true)}
           onReplayMission={() => {
             setCompletedSummary(null);

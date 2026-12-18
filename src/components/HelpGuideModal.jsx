@@ -323,7 +323,7 @@ export default function HelpGuideModal({
                     : "bg-[#C56B4B]/15 text-[#8A241E]"
                 }`}
               >
-                {adsEnabled ? "Ads Connected" : "Not Connected · Unavailable"}
+                {adsEnabled ? "Ads Ready" : "Not Ready Yet"}
               </span>
             </div>
 
@@ -331,7 +331,7 @@ export default function HelpGuideModal({
               {adsEnabled
                 ? "Pick one bonus reward below and watch a short optional video to claim it."
                 : rewardsConfig?.unavailableReason ||
-                  "Rewarded ads are not connected yet. Play missions or earn badges to collect Rescue Keys."}
+                  "Bonus video ads are not ready yet. Play missions or earn badges to collect Rescue Keys."}
             </p>
 
             <div className="grid sm:grid-cols-2 gap-2">
@@ -384,7 +384,7 @@ export default function HelpGuideModal({
                 }`}
               >
                 <Tv className="w-3.5 h-3.5" />
-                <span>{adsEnabled ? "Watch Ad for Bonus" : "Watch Ad Unavailable"}</span>
+                <span>{adsEnabled ? "Watch Ad for Bonus" : "Ad Not Ready"}</span>
               </button>
             </div>
           </section>
