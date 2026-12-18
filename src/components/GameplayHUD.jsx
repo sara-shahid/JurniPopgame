@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import {
   BookOpen,
   Flame,
@@ -195,7 +195,7 @@ export function VirtualJoystick({ onStickChange, sizeClass = "", ariaLabel = "Mo
   );
 }
 
-export function GameplayTopNav({
+export const GameplayTopNav = memo(function GameplayTopNav({
   hud,
   settings,
   onTriggerAction,
@@ -474,9 +474,9 @@ export function GameplayTopNav({
       </div>
     </header>
   );
-}
+});
 
-export default function GameplayHUD({
+const GameplayHUD = memo(function GameplayHUD({
   hud,
   conversation,
   lineIndex = 0,
@@ -902,11 +902,13 @@ export default function GameplayHUD({
                         onDismissConversation();
                         onReturnFocus?.();
                       }}
-                      className="inline-flex items-center justify-center w-5 h-5 rounded bg-[#8A241E]/45 text-[#FFE59E] hover:bg-[#C56B4B] cursor-pointer"
-                      title="Dismiss dialogue"
-                      aria-label="Dismiss dialogue"
+                      data-testid="skip-dialogue-btn"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#8A241E]/85 border border-[#E8B45B]/40 text-[10px] font-bold text-[#FFE59E] hover:bg-[#C56B4B] cursor-pointer whitespace-nowrap"
+                      title="Skip dialogue and voice"
+                      aria-label="Skip Dialogue"
                     >
-                      <X className="w-3 h-3" />
+                      <X className="w-2.5 h-2.5 shrink-0" />
+                      <span>Skip Dialogue</span>
                     </button>
                   </div>
                 </div>
@@ -942,6 +944,20 @@ export default function GameplayHUD({
                   <span>Mute</span>
                 </button>
               )}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  onDismissConversation();
+                  onReturnFocus?.();
+                }}
+                data-testid="skip-dialogue-btn"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#8A241E]/85 text-[#FFE59E] text-[10px] font-bold hover:bg-[#C56B4B] cursor-pointer whitespace-nowrap"
+                title="Skip dialogue and voice"
+              >
+                <X className="w-2.5 h-2.5" />
+                <span>Skip Dialogue</span>
+              </button>
             </div>
           ) : canReplay && onReplayConversation ? (
             <div className="w-full flex justify-start">
@@ -1109,4 +1125,6 @@ export default function GameplayHUD({
       </div>
     </div>
   );
-}
+});
+
+export default GameplayHUD;

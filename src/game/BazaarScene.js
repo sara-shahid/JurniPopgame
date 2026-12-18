@@ -27,6 +27,7 @@ import {
   updateStealthGuards,
   buildSurvivalHazards,
   updateSurvivalHazards,
+  updatePeoplePhysicsAndAvoidance,
   isOnDriftingLog,
   getDirectionalCurrentPush,
   getSurvivalHudFields,
@@ -53,22 +54,42 @@ const TEXTURE_ALIASES = {
 };
 
 export class BazaarScene extends Phaser.Scene {
-  constructor({
+  constructor(options = {}) {
+    super({ key: "BazaarScene" });
+    this.gamepad = new GamepadController();
+    this.applyInitData(options);
+  }
+
+  init(data) {
+    if (data && typeof data === "object" && Object.keys(data).length > 0) {
+      this.applyInitData(data);
+    } else {
+      this.applyInitData({
+        missionId: this.missionId,
+        difficultyId: this.difficultyId,
+        entrySpawn: this.entrySpawn,
+        saveSnapshot: this.saveSnapshot,
+        callbacks: this.callbacks,
+      });
+    }
+  }
+
+  applyInitData({
     missionId = 1,
     difficultyId = "medium",
     entrySpawn = null,
     saveSnapshot = null,
     callbacks = {},
-  }) {
-    super({ key: "BazaarScene" });
+  } = {}) {
     this.missionId = Number(missionId) || 1;
     this.difficultyId = difficultyId || "medium";
     this.entrySpawn = entrySpawn && typeof entrySpawn.x === "number" && typeof entrySpawn.y === "number"
       ? { x: entrySpawn.x, y: entrySpawn.y }
       : null;
     this.saveSnapshot = saveSnapshot;
-    this.callbacks = callbacks;
+    this.callbacks = callbacks || {};
 
+    this._cleanedUp = false;
     this.sceneReady = false;
     this.isPausedExternal = false;
     this.isFinishing = false;
@@ -81,6 +102,9 @@ export class BazaarScene extends Phaser.Scene {
     this.carryingMissingLantern = false;
     this.lanternReturnedToSquare = false;
     this.pendingMissionCompleteOnDialogue = false;
+    this.pendingMissionCompletion = null;
+    this.activeConversationId = null;
+    this.completedPopupEmittedForMission = new Set();
     this.pebbleCooldownUntil = 0;
     this.dashCooldownUntil = 0;
     this.hazardInvulnUntil = 0;
@@ -90,10 +114,16 @@ export class BazaarScene extends Phaser.Scene {
     this.jumpVel = 0;
     this.iceVx = 0;
     this.iceVy = 0;
-    this.gamepad = new GamepadController();
     this.lastActionTriggerAt = {};
     this.lastHudPushAt = 0;
     this.lastHudSig = "";
+    this.lastEnvZoneCheckAt = 0;
+    this._lastAmbientGradeSig = "";
+    this._puddleGfxDirty = false;
+    this._lastPromptText = "";
+    this._lastPromptVisible = false;
+    this._lastCompassText = "";
+    this._lastCompassVisible = false;
     this.bestInteractable = null;
 
     this.companionMode = saveSnapshot?.companionMode === "solo" ? "solo" : "companion";
@@ -138,6 +168,7 @@ export class BazaarScene extends Phaser.Scene {
     this.hintCycleIndex = 0;
     this.lastHintText = "";
     this.damageTakenCount = 0;
+    this.rainIntensity = undefined;
 
     this.virtualInput = {
       left: false,
@@ -310,6 +341,7 @@ export class BazaarScene extends Phaser.Scene {
     this.sceneReady = true;
     this.saveCheckpointState();
     this.pushHudUpdate(true);
+    this.callbacks.onSceneReady?.();
   }
 
   computeResponsiveZoom(width, height) {
@@ -2350,7 +2382,7 @@ export class BazaarScene extends Phaser.Scene {
     this.mikoFacing = "down";
 
     // Villagers & Guides
-    this.npcEntities = (this.levelCfg.npcs || []).map((n) => {
+    this.npcEntities = (this.levelCfg.npcs || []).map((n, idx) => {
       const tex = this.resolveTexture(n.texture || "npc_citizen", "npc_citizen");
       const sprite = this.add.sprite(n.x, n.y, tex, 0).setDepth(20);
       if (this.anims.exists(`${tex}_idle`)) {
@@ -2359,6 +2391,12 @@ export class BazaarScene extends Phaser.Scene {
       return {
         ...n,
         sprite,
+        homeX: n.x,
+        homeY: n.y,
+        avoidOffsetX: 0,
+        avoidOffsetY: 0,
+        sidestepSign: idx % 2 === 0 ? 1 : -1,
+        sidestepHoldUntil: 0,
         rescued: false,
         talked: false,
         wpIndex: 0,
@@ -2567,10 +2605,16 @@ export class BazaarScene extends Phaser.Scene {
     this.rainIntensity = Phaser.Math.Linear(this.rainIntensity ?? targetRain, targetRain, Math.min(1, dt * 1.4));
     const rainAmt = this.rainIntensity;
     if (this.ambientGradeRect && this.baseGradeCfg) {
-      if (rainAmt > 0.04 && !this.insideBuilding) {
-        this.ambientGradeRect.setFillStyle(0x24364c, Phaser.Math.Linear(this.baseGradeCfg.alpha, 0.21, rainAmt));
-      } else {
-        this.ambientGradeRect.setFillStyle(this.baseGradeCfg.color, this.baseGradeCfg.alpha);
+      const nextColor =
+        rainAmt > 0.04 && !this.insideBuilding ? 0x24364c : this.baseGradeCfg.color;
+      const nextAlpha =
+        rainAmt > 0.04 && !this.insideBuilding
+          ? Phaser.Math.Linear(this.baseGradeCfg.alpha, 0.21, rainAmt)
+          : this.baseGradeCfg.alpha;
+      const gradeSig = `${nextColor}|${Math.round(nextAlpha * 200)}`;
+      if (this._lastAmbientGradeSig !== gradeSig) {
+        this._lastAmbientGradeSig = gradeSig;
+        this.ambientGradeRect.setFillStyle(nextColor, nextAlpha);
       }
     }
 
@@ -2585,8 +2629,9 @@ export class BazaarScene extends Phaser.Scene {
 
     // Ground storm puddles around West Lane & Courtyard approaches (drain cleanly as storm clears)
     if (this.puddleGfx) {
-      this.puddleGfx.clear();
       if (rainAmt > 0.04 && this.stormPuddles?.length) {
+        this.puddleGfx.clear();
+        this._puddleGfxDirty = true;
         const now = this.time?.now || 0;
         for (const pd of this.stormPuddles) {
           if (!inView(pd.x, pd.y, 80)) continue;
@@ -2603,6 +2648,9 @@ export class BazaarScene extends Phaser.Scene {
             this.puddleGfx.strokeEllipse(pd.x, pd.y, 10 + rp * pd.rx * 1.1, 5 + rp * pd.ry * 0.9);
           }
         }
+      } else if (this._puddleGfxDirty) {
+        this.puddleGfx.clear();
+        this._puddleGfxDirty = false;
       }
     }
 
@@ -3233,6 +3281,7 @@ export class BazaarScene extends Phaser.Scene {
     this.updateCritters(dt);
     updateStealthGuards(this, dt, this.isSneakActive);
     updateSurvivalHazards(this, dt);
+    updatePeoplePhysicsAndAvoidance(this, dt);
     this.updatePushBlocks(dt);
     this.updateTimedChallenge(dt);
     this.updateBuildingRoofsAndDarkness(dt);
@@ -3601,6 +3650,10 @@ export class BazaarScene extends Phaser.Scene {
   }
 
   updateEnvironmentalAudio(forceImmediate = false) {
+    const now = this.time?.now || 0;
+    if (!forceImmediate && now - (this.lastEnvZoneCheckAt || 0) < 140) return;
+    this.lastEnvZoneCheckAt = now;
+
     const px = this.player?.x || 0;
     const py = this.player?.y || 0;
 
@@ -3652,8 +3705,7 @@ export class BazaarScene extends Phaser.Scene {
       soundFX.setAmbienceZone(nextAmbience);
     }
 
-    const now = this.time?.now || 0;
-    if (forceImmediate || now - this.lastEnvMixAt >= 120) {
+    if (forceImmediate || now - this.lastEnvMixAt >= 180) {
       this.lastEnvMixAt = now;
       let minTreeDist = 9999;
       for (const tr of this.treePositions || []) {
@@ -5756,12 +5808,15 @@ export class BazaarScene extends Phaser.Scene {
       11: "mirrors_aligned",
     };
     const convKey = rewardMap[dt.missionId];
+    let startedConvId = null;
     if (convKey && !this.triggeredEvents.has(convKey)) {
       this.triggeredEvents.add(convKey);
-      this.emitConversation(convKey);
+      if (this.emitConversation(convKey)) {
+        startedConvId = convKey;
+      }
     }
 
-    this.tryCompleteMission(dt.missionId);
+    this.tryCompleteMission(dt.missionId, { waitForDialogueId: startedConvId });
   }
 
   activateTaskNode(tn) {
@@ -6334,11 +6389,14 @@ export class BazaarScene extends Phaser.Scene {
     if (rule.rewardLanternId) {
       this.unlockAndAwardLantern(rule.rewardLanternId);
     }
+    let startedConvId = null;
     if (rule.dialogueKey && !this.triggeredEvents.has(rule.dialogueKey)) {
       this.triggeredEvents.add(rule.dialogueKey);
-      this.emitConversation(rule.dialogueKey);
+      if (this.emitConversation(rule.dialogueKey)) {
+        startedConvId = rule.dialogueKey;
+      }
     }
-    this.tryCompleteMission(mId);
+    this.tryCompleteMission(mId, { waitForDialogueId: startedConvId });
   }
 
   unlockAndAwardLantern(lanternId) {
@@ -6732,7 +6790,10 @@ export class BazaarScene extends Phaser.Scene {
 
     const target = this.getCurrentObjectiveTarget();
     if (!target || this.isFinishing) {
-      this.compassLabel?.setVisible(false);
+      if (this._lastCompassVisible) {
+        this._lastCompassVisible = false;
+        this.compassLabel?.setVisible(false);
+      }
       return;
     }
 
@@ -6760,7 +6821,10 @@ export class BazaarScene extends Phaser.Scene {
 
     const inView = Math.abs(dx) <= padX && Math.abs(dy) <= padY;
     if (inView) {
-      this.compassLabel?.setVisible(false);
+      if (this._lastCompassVisible) {
+        this._lastCompassVisible = false;
+        this.compassLabel?.setVisible(false);
+      }
       return;
     }
 
@@ -6793,11 +6857,17 @@ export class BazaarScene extends Phaser.Scene {
     this.compassGfx.strokeTriangle(tipX, tipY, leftX, leftY, rightX, rightY);
 
     if (this.compassLabel) {
+      if (this._lastCompassText !== target.label) {
+        this._lastCompassText = target.label;
+        this.compassLabel.setText(target.label);
+      }
       this.compassLabel
         .setScale(1 / zoom)
-        .setText(target.label)
-        .setPosition(ax - (cos * 28) / zoom, ay - (sin * 24) / zoom)
-        .setVisible(true);
+        .setPosition(ax - (cos * 28) / zoom, ay - (sin * 24) / zoom);
+      if (!this._lastCompassVisible) {
+        this._lastCompassVisible = true;
+        this.compassLabel.setVisible(true);
+      }
     }
   }
 
@@ -6901,6 +6971,7 @@ export class BazaarScene extends Phaser.Scene {
     const candidates = [];
 
     const add = (kind, entity, tx, ty, maxRange, prompt, verb, bonus = 0, ignoreRect = null) => {
+      if (Math.abs(px - tx) > maxRange || Math.abs(py - ty) > maxRange) return;
       const dist = Phaser.Math.Distance.Between(px, py, tx, ty);
       if (dist > maxRange) return;
       if (!this.hasInteractionLineOfSight(px, py, tx, ty, ignoreRect)) return;
@@ -7265,12 +7336,15 @@ export class BazaarScene extends Phaser.Scene {
         });
       }
       if (fh.rewardLanternId) this.unlockAndAwardLantern(fh.rewardLanternId);
+      let startedConvId = null;
       if (!this.triggeredEvents.has("festival_finale")) {
         this.triggeredEvents.add("festival_finale");
-        this.emitConversation("festival_finale");
+        if (this.emitConversation("festival_finale")) {
+          startedConvId = "festival_finale";
+        }
       }
       this.sessionCompletedMissions.add(18);
-      this.tryCompleteMission(18);
+      this.tryCompleteMission(18, { waitForDialogueId: startedConvId });
       return;
     }
 
@@ -7700,8 +7774,19 @@ export class BazaarScene extends Phaser.Scene {
     });
   }
 
-  handleConversationEnded() {
-    // Kept for clean hook parity with GameView
+  handleConversationEnded(finishedId = null) {
+    if (!finishedId || this.activeConversationId === finishedId) {
+      this.activeConversationId = null;
+      this.activeConversationSpeaker = "";
+    }
+    if (
+      this.pendingMissionCompletion &&
+      (!this.pendingMissionCompletion.dialogueId ||
+        !finishedId ||
+        this.pendingMissionCompletion.dialogueId === finishedId)
+    ) {
+      this.finalizePendingMissionCompletion();
+    }
   }
 
   markMissionProgress() {
@@ -7875,8 +7960,17 @@ export class BazaarScene extends Phaser.Scene {
     }
 
     if (prompt) {
-      this.promptText.setText(prompt).setPosition(tx, ty).setVisible(true);
-    } else {
+      if (this._lastPromptText !== prompt) {
+        this._lastPromptText = prompt;
+        this.promptText.setText(prompt);
+      }
+      this.promptText.setPosition(tx, ty);
+      if (!this._lastPromptVisible) {
+        this._lastPromptVisible = true;
+        this.promptText.setVisible(true);
+      }
+    } else if (this._lastPromptVisible) {
+      this._lastPromptVisible = false;
       this.promptText.setVisible(false);
     }
   }
@@ -7910,15 +8004,20 @@ export class BazaarScene extends Phaser.Scene {
     }
   }
 
-  tryCompleteMission(completedMissionId = this.missionId) {
-    if (this.isFinishing || this.hasFailed) return;
+  tryCompleteMission(completedMissionId = this.missionId, options = {}) {
     const mId = Number(completedMissionId) || this.missionId;
+    if (
+      this.isFinishing ||
+      this.hasFailed ||
+      this.pendingMissionCompletion?.missionId === mId ||
+      this.completedPopupEmittedForMission?.has(mId)
+    ) {
+      return;
+    }
 
     this.isFinishing = true;
     this.player.body.setVelocity(0, 0);
     this.player.play("hero_celebrate", true);
-    soundFX.setMusicState("victory");
-    soundFX.playMissionComplete();
 
     // Guaranteed celebratory coin bonus scaled cleanly per region (+50 in L1 up to +120 finale)
     const tierBonus = 50 + Math.floor((mId - 1) / 3) * 10 + (mId === 18 ? 20 : 0);
@@ -7980,45 +8079,76 @@ export class BazaarScene extends Phaser.Scene {
 
     this.pushHudUpdate(true);
 
-    this.time.delayedCall(850, () => {
-      this.callbacks.onMissionComplete?.({
-        missionId: mId,
-        levelId: this.levelCfg.levelId,
-        companionMode: this.companionMode,
-        elapsedSeconds: Math.max(1, Math.round(this.missionActiveMs / 1000)),
-        livesRemaining: this.lives,
-        maxLives: this.maxLives,
-        noDamageTaken: this.damageTakenCount === 0,
-        canSwim: this.canSwim,
-        caughtCount: this.caughtThisMission,
-        coins: this.coins,
-        missionCoinsEarned: this.missionCoinsEarned,
-        collectedCoins: Array.from(this.collectedCoinsSet),
-        rewardHistory: this.rewardHistory,
-        collectedClues: Array.from(this.collectedClues),
-        collectedFragments: Array.from(this.collectedFragments),
-        recoveredLanterns: Array.from(this.recoveredLanterns),
-        discoveredRegions: Array.from(this.discoveredRegions),
-        completedOptionalChallenges: Array.from(this.completedOptionalChallenges),
-        unlockedShortcuts: Array.from(this.unlockedShortcuts),
-        freeRoamFestival: this.freeRoamFestival,
-        unlockedUpgrades: Array.from(this.unlockedUpgrades),
-        unlockedAchievements: Array.from(this.unlockedAchievements),
-        claimedAchievementRewards: Array.from(this.claimedAchievementRewards),
-        rescueKeys: this.rescueKeys || 0,
-        rescueKeyAwarded,
-        claimedRescueKeyRewards: Array.from(this.claimedRescueKeyRewards || []),
-        hintBoosts: Array.from(this.hintBoosts || []),
-        inventoryKeys: Array.from(this.inventoryKeys),
-        openedDoors: Array.from(this.openedDoors),
-        switchesSolved: Array.from(this.switchesSolved),
-        completedObjectives: Array.from(this.completedObjectives),
-        skippedObstacles: Array.from(this.skippedObstacles || []),
-        revealedSecrets: Array.from(this.revealedSecrets || []),
-        collectedMissionItems: Array.from(this.collectedMissionItems || []),
-        grantedUpgrade: grantedUpgrade || null,
+    const completionPayload = {
+      missionId: mId,
+      levelId: this.levelCfg.levelId,
+      companionMode: this.companionMode,
+      elapsedSeconds: Math.max(1, Math.round(this.missionActiveMs / 1000)),
+      livesRemaining: this.lives,
+      maxLives: this.maxLives,
+      noDamageTaken: this.damageTakenCount === 0,
+      canSwim: this.canSwim,
+      caughtCount: this.caughtThisMission,
+      coins: this.coins,
+      missionCoinsEarned: this.missionCoinsEarned,
+      collectedCoins: Array.from(this.collectedCoinsSet),
+      rewardHistory: this.rewardHistory,
+      collectedClues: Array.from(this.collectedClues),
+      collectedFragments: Array.from(this.collectedFragments),
+      recoveredLanterns: Array.from(this.recoveredLanterns),
+      discoveredRegions: Array.from(this.discoveredRegions),
+      completedOptionalChallenges: Array.from(this.completedOptionalChallenges),
+      unlockedShortcuts: Array.from(this.unlockedShortcuts),
+      freeRoamFestival: this.freeRoamFestival,
+      unlockedUpgrades: Array.from(this.unlockedUpgrades),
+      unlockedAchievements: Array.from(this.unlockedAchievements),
+      claimedAchievementRewards: Array.from(this.claimedAchievementRewards),
+      rescueKeys: this.rescueKeys || 0,
+      rescueKeyAwarded,
+      claimedRescueKeyRewards: Array.from(this.claimedRescueKeyRewards || []),
+      hintBoosts: Array.from(this.hintBoosts || []),
+      inventoryKeys: Array.from(this.inventoryKeys),
+      openedDoors: Array.from(this.openedDoors),
+      switchesSolved: Array.from(this.switchesSolved),
+      completedObjectives: Array.from(this.completedObjectives),
+      skippedObstacles: Array.from(this.skippedObstacles || []),
+      revealedSecrets: Array.from(this.revealedSecrets || []),
+      collectedMissionItems: Array.from(this.collectedMissionItems || []),
+      grantedUpgrade: grantedUpgrade || null,
+    };
+
+    const waitDialogueId = options?.waitForDialogueId || this.activeConversationId || null;
+    this.pendingMissionCompletion = {
+      missionId: mId,
+      dialogueId: waitDialogueId,
+      payload: completionPayload,
+    };
+
+    if (!waitDialogueId) {
+      soundFX.setMusicState("victory");
+      soundFX.playMissionComplete();
+      this.time.delayedCall(650, () => {
+        this.finalizePendingMissionCompletion();
       });
-    });
+    }
+  }
+
+  finalizePendingMissionCompletion() {
+    const pending = this.pendingMissionCompletion;
+    if (!pending) return;
+    const mId = pending.missionId;
+    if (this.completedPopupEmittedForMission?.has(mId)) {
+      this.pendingMissionCompletion = null;
+      return;
+    }
+    this.pendingMissionCompletion = null;
+    this.completedPopupEmittedForMission.add(mId);
+
+    if (pending.dialogueId) {
+      soundFX.setMusicState("victory");
+      soundFX.playMissionComplete();
+    }
+    this.callbacks.onMissionComplete?.(pending.payload);
   }
 
   completeObjective(objId) {
@@ -8190,6 +8320,7 @@ export class BazaarScene extends Phaser.Scene {
   onDialogueLineChanged(line) {
     if (!line || !this.sceneReady) return;
     const speaker = String(line.speaker || "");
+    this.activeConversationSpeaker = speaker;
     const mood = line.mood || "warm";
     if (speaker === "Burka Avenger" || speaker === "Heroine") {
       this.showCharacterEmote(this.player, mood);
@@ -8228,14 +8359,16 @@ export class BazaarScene extends Phaser.Scene {
 
   emitConversation(key) {
     const rawLines = CONVERSATIONS[key];
-    if (!rawLines?.length) return;
+    if (!rawLines?.length) return false;
     const lines =
       this.companionMode === "solo"
         ? rawLines.filter((line) => line.speaker !== "Miko")
         : rawLines;
-    if (!lines.length) return;
+    if (!lines.length) return false;
+    this.activeConversationId = key;
     this.onDialogueLineChanged(lines[0]);
     this.callbacks.onConversation?.({ id: key, lines });
+    return true;
   }
 
   showToast(message) {
@@ -8672,7 +8805,7 @@ export class BazaarScene extends Phaser.Scene {
       this.stuckHintActive ? 1 : 0,
     ].join("|");
 
-    if (!force && sig === this.lastHudSig && now - this.lastHudPushAt < 180) return;
+    if (!force && sig === this.lastHudSig) return;
     this.lastHudPushAt = now;
     this.lastHudSig = sig;
 

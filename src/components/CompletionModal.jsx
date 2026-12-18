@@ -13,6 +13,8 @@ import {
   Footprints,
   KeyRound,
   Star,
+  CheckCircle2,
+  Coins,
 } from "lucide-react";
 import {
   ASSETS,
@@ -128,32 +130,52 @@ export default function CompletionModal({
       className="fixed inset-0 z-50 bg-[#141E30]/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label={isFinalComplete ? "Festival of Lights Complete" : "Mission Finished"}
+      data-testid="mission-completion-modal"
+      aria-label={isFinalComplete ? "Mission Complete: Festival of Lights" : "Mission Complete"}
     >
-      <div className="w-full max-w-2xl max-h-[92dvh] flex flex-col overflow-hidden bg-[#F4EBDD] text-[#141E30] border-2 border-[#E8B45B]/75 rounded-2xl shadow-2xl animate-jurni-enter">
-        <div className="shrink-0 bg-[#141E30] text-[#F4EBDD] px-4 sm:px-6 py-3 sm:py-4 border-b border-[#E8B45B]/45 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#E8B45B]">
-            {isFinalComplete
-              ? "Festival of Lights Complete · All 6 Lands"
-              : `${level.badge}: ${level.name} · Mission ${mission.id} Done`}
-          </p>
-          <span className="text-xs text-[#DFC498] font-mono">
-            {companionMode === "solo" ? "Solo" : "With Miko"} · {diffLabel}
-          </span>
+      <div className="w-full max-w-2xl max-h-[92dvh] flex flex-col overflow-hidden bg-[#F4EBDD] text-[#141E30] border-2 border-[#E8B45B]/85 rounded-2xl shadow-2xl animate-jurni-enter">
+        <div className="shrink-0 bg-gradient-to-r from-[#141E30] via-[#1C2C46] to-[#141E30] text-[#F4EBDD] px-4 sm:px-6 py-3 sm:py-4 border-b-2 border-[#E8B45B]/60 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#E8B45B]/20 border border-[#E8B45B]/70 text-[#FFE59E] shrink-0">
+              <Trophy className="w-4 h-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="font-display text-base sm:text-lg font-extrabold tracking-wide text-[#FFE59E] leading-tight">
+                {isFinalComplete ? "FESTIVAL COMPLETE!" : "MISSION COMPLETE!"}
+              </p>
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-[#EAD4B0]/90 truncate">
+                {level.badge}: {level.name} · Mission {mission.id}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#2F7D4A]/90 border border-[#9DE6B5]/60 text-[11px] font-bold text-[#F4EBDD]">
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#9DE6B5]" />
+              <span>Completed</span>
+            </span>
+            <span className="text-xs text-[#DFC498] font-mono hidden sm:inline">
+              {companionMode === "solo" ? "Solo" : "With Miko"} · {diffLabel}
+            </span>
+          </div>
         </div>
 
-        <div className="p-4 sm:p-7 space-y-5 overflow-y-auto">
-          <div className="flex items-start gap-4">
+        <div className="p-4 sm:p-6 space-y-4 sm:space-y-5 overflow-y-auto">
+          <div className="flex items-start gap-3.5 sm:gap-4">
             <CompletionPortrait
               src={showHeroPortrait ? ASSETS.heroinePortrait : ASSETS.mikoPortrait}
               alt={showHeroPortrait ? "Burka Avenger" : "Miko"}
             />
-            <div className="space-y-1.5">
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#141E30]">
+            <div className="space-y-1.5 min-w-0">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#8A241E]">
+                {isFinalComplete
+                  ? "Congratulations, Hero of Gulzar Valley!"
+                  : `Congratulations! Mission ${mission.id} Complete`}
+              </p>
+              <h2 className="font-display text-xl sm:text-3xl font-bold text-[#141E30] leading-tight">
                 {isFinalComplete ? "Festival of Lights Unlocked!" : mission.title}
               </h2>
-              <p className="text-sm text-[#2A1E17]/85 leading-relaxed">
-                {summaryStory[missionId] || "Mission finished!"}
+              <p className="text-xs sm:text-sm text-[#2A1E17]/85 leading-relaxed">
+                {summaryStory[missionId] || "Mission completed!"}
               </p>
             </div>
           </div>
@@ -307,13 +329,14 @@ export default function CompletionModal({
               </p>
             </div>
             <div>
-              <p className="text-xs font-medium text-[#3E7180]">Gold Coins</p>
-              <p className="font-mono tabular-nums text-lg font-bold text-[#C56B4B] mt-1">
-                {coins}
+              <p className="text-xs font-medium text-[#3E7180]">Rewards &amp; Coins</p>
+              <p className="font-mono tabular-nums text-lg font-bold text-[#C56B4B] mt-1 inline-flex items-center gap-1">
+                <Coins className="w-4 h-4 text-[#E8B45B]" />
+                <span>{coins}</span>
               </p>
               {missionCoinsEarned > 0 && (
                 <p className="text-[11px] font-semibold text-[#5E7347]">
-                  +{missionCoinsEarned} earned
+                  +{missionCoinsEarned} mission bonus
                 </p>
               )}
             </div>
@@ -383,15 +406,15 @@ export default function CompletionModal({
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
               {onKeepExploring && (
                 <button
                   type="button"
                   onClick={onKeepExploring}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-[#3E7180] text-[#F4EBDD] font-semibold text-xs hover:bg-[#1E3046] transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-[#3E7180] text-[#F4EBDD] font-semibold text-xs sm:text-sm hover:bg-[#1E3046] transition-colors cursor-pointer whitespace-nowrap flex-1 sm:flex-initial"
                 >
-                  <Footprints className="w-3.5 h-3.5" />
-                  <span>Keep Exploring</span>
+                  <Footprints className="w-3.5 h-3.5 shrink-0" />
+                  <span>Continue Exploring</span>
                 </button>
               )}
 
@@ -399,19 +422,19 @@ export default function CompletionModal({
                 <button
                   type="button"
                   onClick={onReplayMission}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#141E30] text-[#E8B45B] font-semibold text-sm hover:bg-[#3E7180] hover:text-[#F4EBDD] transition-colors cursor-pointer whitespace-nowrap shadow-md"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#141E30] text-[#FFE59E] border border-[#E8B45B]/55 font-semibold text-sm hover:bg-[#C56B4B] hover:text-[#F4EBDD] transition-colors cursor-pointer whitespace-nowrap shadow-md flex-1 sm:flex-initial"
                 >
-                  <RotateCcw className="w-4 h-4" />
+                  <RotateCcw className="w-4 h-4 shrink-0" />
                   <span>Play Again</span>
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={onNextMission}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#141E30] text-[#E8B45B] font-semibold text-sm hover:bg-[#3E7180] hover:text-[#F4EBDD] transition-colors cursor-pointer whitespace-nowrap shadow-md"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#141E30] text-[#FFE59E] border border-[#E8B45B]/55 font-semibold text-sm hover:bg-[#C56B4B] hover:text-[#F4EBDD] transition-colors cursor-pointer whitespace-nowrap shadow-md flex-1 sm:flex-initial"
                 >
-                  <span>Next: Mission {missionId + 1}</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <span>Next Mission (M{missionId + 1})</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" />
                 </button>
               )}
             </div>

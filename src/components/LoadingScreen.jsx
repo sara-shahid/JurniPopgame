@@ -66,7 +66,7 @@ export default function LoadingScreen({ playerId, onComplete }) {
         })
       );
 
-      // 2. Warm up Phaser game engine module
+      // 2. Warm up Phaser game engine while showing splash
       let phaserOk = true;
       try {
         await import("phaser");

@@ -563,8 +563,15 @@ export function drawHeroinePreviewFrame(ctx, width, height, avatar = {}, dir = "
   ctx.restore();
 }
 
+function getHeroineOutfitSignature(avatar = {}) {
+  const app = resolveAvatarAppearance(avatar || {});
+  return `${app.outfitColor || ""}|${app.capeColor || ""}|${app.trimColor || ""}|${app.accessoryId || "none"}`;
+}
+
 export function applyHeroineOutfitToScene(scene, avatar = {}) {
   if (!scene?.textures?.exists("heroine")) return;
+  const sig = getHeroineOutfitSignature(avatar);
+  if (scene.__heroineOutfitSig === sig) return;
   const tex = scene.textures.get("heroine");
   const canvas = tex?.getCanvas?.() || tex?.getSourceImage?.();
   if (!canvas || typeof canvas.getContext !== "function") return;
@@ -575,6 +582,7 @@ export function applyHeroineOutfitToScene(scene, avatar = {}) {
   if (typeof tex.refresh === "function") {
     tex.refresh();
   }
+  scene.__heroineOutfitSig = sig;
 }
 
 // ---------------------------------------------------------------------------
@@ -846,6 +854,7 @@ export function generateGameTextures(scene, avatarCfg = null) {
     const { canvas, ctx } = makeCanvas(240, 312);
     paintHeroineSpriteSheet(ctx, avatarCfg || {});
     registerSheet(scene, "heroine", canvas, 48, 52);
+    scene.__heroineOutfitSig = getHeroineOutfitSignature(avatarCfg || {});
   }
 
   // 2. Miko 3/4 Top-Down Sheet (220x144 -> 5 cols x 3 rows of 44x48)
@@ -5170,6 +5179,13 @@ export function ensureExplorerAvatarSheet(scene, key, avatarCfg = {}) {
 }
 
 export function registerAnimations(scene) {
+  if (
+    scene?.anims?.exists("hero_idle_down") &&
+    scene?.anims?.exists("npc_priest_idle") &&
+    scene?.anims?.exists("coin_spin")
+  ) {
+    return;
+  }
   const mk = (key, tex, frames, frameRate = 8, repeat = -1) => {
     if (!scene.anims.exists(key)) {
       scene.anims.create({

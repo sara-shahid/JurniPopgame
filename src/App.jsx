@@ -42,6 +42,7 @@ import {
 } from "./services/apiClient.js";
 import {
   createDefaultSave,
+  flushPendingProgressSave,
   getOrCreatePlayerId,
   loadPlayerProgress,
   mergeSaveDataMonotonic,
@@ -673,8 +674,21 @@ export default function App() {
     });
   }, []);
 
+  const missionCompleteGuardRef = useRef({ missionId: null, at: 0 });
+
   const handleMissionComplete = useCallback(
     async (summary) => {
+      const mId = Number(summary?.missionId) || 0;
+      const now = Date.now();
+      if (
+        missionCompleteGuardRef.current.missionId === mId &&
+        now - missionCompleteGuardRef.current.at < 4000
+      ) {
+        return;
+      }
+      missionCompleteGuardRef.current = { missionId: mId, at: now };
+      await flushPendingProgressSave().catch(() => null);
+
       const clientPreview = computeClientPreviewScore(summary, saveData.difficulty);
       setCompletedSummary({
         ...summary,
@@ -904,7 +918,7 @@ export default function App() {
             ),
           },
         };
-        savePlayerProgress(next);
+        savePlayerProgress(next, { immediate: true });
         setHasExistingSave(true);
         return next;
       });
@@ -1189,6 +1203,7 @@ export default function App() {
           onContinueCheckpoint={handleContinueFromCheckpoint}
           onRetryMission={() => handleStartMission(activeMission)}
           onExitToMenu={() => {
+            flushPendingProgressSave();
             setIsPaused(false);
             setScreen(missionReturnTarget === "worldHub" ? "worldHub" : "menu");
           }}
@@ -1228,6 +1243,7 @@ export default function App() {
             onOpenJournal={() => setShowJournal(true)}
             onOpenSettings={() => setShowSettings(true)}
             onExitToTitle={() => {
+              flushPendingProgressSave();
               setIsPaused(false);
               setScreen(missionReturnTarget === "worldHub" ? "worldHub" : "menu");
             }}

@@ -275,16 +275,14 @@ function clearPendingSync() {
   }
 }
 
-export async function savePlayerProgress(saveData, options = {}) {
-  const stamped = normalizeSave({
-    ...saveData,
-    updatedAt: new Date().toISOString(),
-  });
-  writeLocalSave(stamped);
+let pendingNetworkSaveTimer = null;
+let pendingNetworkPayload = null;
+let pendingNetworkWaiters = [];
 
+async function executeNetworkProgressSave(stamped, resetMissionId = null) {
   const payload =
-    Number.isInteger(options?.resetMissionId) && options.resetMissionId >= 1
-      ? { ...stamped, resetMissionId: options.resetMissionId }
+    Number.isInteger(resetMissionId) && resetMissionId >= 1
+      ? { ...stamped, resetMissionId }
       : stamped;
 
   try {
@@ -297,7 +295,7 @@ export async function savePlayerProgress(saveData, options = {}) {
     if (res.ok) {
       const data = await res.json();
       const serverSave = data?.save ? normalizeSave(data.save) : stamped;
-      const finalSave = Number.isInteger(options?.resetMissionId)
+      const finalSave = Number.isInteger(resetMissionId)
         ? serverSave
         : normalizeSave(mergeSaveDataMonotonic(serverSave, stamped, { preferSpendable: true }));
       writeLocalSave(finalSave);
@@ -310,6 +308,57 @@ export async function savePlayerProgress(saveData, options = {}) {
   }
 
   return { ok: true, save: stamped, source: "localStorage", serverSynced: false };
+}
+
+export async function flushPendingProgressSave() {
+  if (pendingNetworkSaveTimer) {
+    clearTimeout(pendingNetworkSaveTimer);
+    pendingNetworkSaveTimer = null;
+  }
+  const queued = pendingNetworkPayload;
+  const waiters = pendingNetworkWaiters.splice(0, pendingNetworkWaiters.length);
+  pendingNetworkPayload = null;
+  if (!queued) return null;
+  const res = await executeNetworkProgressSave(queued.stamped, queued.resetMissionId);
+  waiters.forEach((resolve) => resolve(res));
+  return res;
+}
+
+export function savePlayerProgress(saveData, options = {}) {
+  const stamped = normalizeSave({
+    ...saveData,
+    updatedAt: new Date().toISOString(),
+  });
+  writeLocalSave(stamped);
+
+  const resetMissionId =
+    Number.isInteger(options?.resetMissionId) && options.resetMissionId >= 1
+      ? options.resetMissionId
+      : null;
+
+  if (options?.immediate || resetMissionId) {
+    if (pendingNetworkSaveTimer) {
+      clearTimeout(pendingNetworkSaveTimer);
+      pendingNetworkSaveTimer = null;
+    }
+    const supersededWaiters = pendingNetworkWaiters.splice(0, pendingNetworkWaiters.length);
+    pendingNetworkPayload = null;
+    return executeNetworkProgressSave(stamped, resetMissionId).then((res) => {
+      supersededWaiters.forEach((resolve) => resolve(res));
+      return res;
+    });
+  }
+
+  pendingNetworkPayload = { stamped, resetMissionId: null };
+  return new Promise((resolve) => {
+    pendingNetworkWaiters.push(resolve);
+    if (pendingNetworkSaveTimer) {
+      clearTimeout(pendingNetworkSaveTimer);
+    }
+    pendingNetworkSaveTimer = setTimeout(() => {
+      flushPendingProgressSave();
+    }, 1200);
+  });
 }
 
 export async function syncPendingProgress(fallbackPlayerId = "") {

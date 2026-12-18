@@ -102,6 +102,7 @@ export default function GameView({
   const [replayNonce, setReplayNonce] = useState(0);
   const [voiceMode, setVoiceMode] = useState(() => voiceManager.getEngineStatus().mode);
   const [failedState, setFailedState] = useState(null);
+  const [sceneLoading, setSceneLoading] = useState(true);
   const [helpOpen, setHelpOpen] = useState(false);
   const [activePuzzle, setActivePuzzle] = useState(null);
   const [guidanceSnapshot, setGuidanceSnapshot] = useState(null);
@@ -114,6 +115,24 @@ export default function GameView({
     unavailableReason:
       "Rewarded ads are not connected yet. Play missions or earn badges to collect Rescue Keys.",
   });
+
+  const companionEnabled =
+    saveData?.companionEnabled !== false &&
+    saveData?.companionMode !== "solo" &&
+    saveData?.settings?.companionMode !== "solo";
+  const resolvedCompanionMode = companionEnabled ? "companion" : "solo";
+
+  const latestPropsRef = useRef({
+    missionId,
+    difficulty,
+    entrySpawn,
+    saveData,
+    companionEnabled,
+  });
+  const lineIndexRef = useRef(lineIndex);
+  useEffect(() => {
+    lineIndexRef.current = lineIndex;
+  }, [lineIndex]);
 
   const callbacksRef = useRef({
     onTogglePause,
@@ -148,11 +167,13 @@ export default function GameView({
     onAchievementUnlocked,
   ]);
 
-  const companionEnabled =
-    saveData?.companionEnabled !== false &&
-    saveData?.companionMode !== "solo" &&
-    saveData?.settings?.companionMode !== "solo";
-  const resolvedCompanionMode = companionEnabled ? "companion" : "solo";
+  latestPropsRef.current = {
+    missionId,
+    difficulty,
+    entrySpawn,
+    saveData,
+    companionEnabled,
+  };
 
   useEffect(() => {
     const activeLine = conversation?.lines?.[lineIndex] || null;
@@ -270,56 +291,65 @@ export default function GameView({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isPaused, failedState, helpOpen, handleReplayConversation]);
 
+  const buildSceneCallbacks = useCallback(
+    () => ({
+      onSceneReady: () => setSceneLoading(false),
+      onHudUpdate: (state) => setHud(state),
+      onConversation: (conv) => {
+        if (conv?.lines?.length) {
+          const isSolo =
+            sceneRef.current?.companionMode === "solo" || !latestPropsRef.current.companionEnabled;
+          const filtered = isSolo
+            ? conv.lines.filter((l) => l.speaker !== "Miko")
+            : conv.lines;
+          if (!filtered.length) return;
+          const cleanConv = { ...conv, lines: filtered };
+          textHiddenRef.current = false;
+          setTextHidden(false);
+          setConversation(cleanConv);
+          setLastConversation(cleanConv);
+          setLineIndex(0);
+        }
+      },
+      onTogglePause: () => callbacksRef.current.onTogglePause?.(),
+      onOpenAtlas: () => callbacksRef.current.onOpenAtlas?.(),
+      onOpenJournal: () => callbacksRef.current.onOpenJournal?.(),
+      onOpenHelp: () => openHelpGuideRef.current?.(),
+      onOpenPuzzleModal: (payload) => setActivePuzzle(payload || null),
+      onSaveCheckpoint: (patch) => callbacksRef.current.onSaveCheckpoint?.(patch),
+      onMissionComplete: (summary) => callbacksRef.current.onMissionComplete?.(summary),
+      onRegionTransition: (info) => callbacksRef.current.onRegionTransition?.(info),
+      onOptionalChallengeComplete: (info) =>
+        callbacksRef.current.onOptionalChallengeComplete?.(info),
+      onMissionFailed: (info) => {
+        voiceManager.stop();
+        setVoicePlaying(false);
+        textHiddenRef.current = false;
+        setTextHidden(false);
+        setConversation(null);
+        setHelpOpen(false);
+        setActivePuzzle(null);
+        setFailedState(info || { reason: "Out of hearts." });
+      },
+      onAchievementUnlocked: (id) => callbacksRef.current.onAchievementUnlocked?.(id),
+    }),
+    []
+  );
+
+  // Create persistent Phaser.Game once per GameView mount (preserves WebGL context & cached textures/anims)
   useEffect(() => {
     if (!containerRef.current) return undefined;
+    setSceneLoading(true);
     setFailedState(null);
     setHelpOpen(false);
 
+    const initData = latestPropsRef.current;
     const scene = new BazaarScene({
-      missionId,
-      difficultyId: difficulty,
-      entrySpawn,
-      saveSnapshot: saveData,
-      callbacks: {
-        onHudUpdate: (state) => setHud(state),
-        onConversation: (conv) => {
-          if (conv?.lines?.length) {
-            const isSolo =
-              sceneRef.current?.companionMode === "solo" || !companionEnabled;
-            const filtered = isSolo
-              ? conv.lines.filter((l) => l.speaker !== "Miko")
-              : conv.lines;
-            if (!filtered.length) return;
-            const cleanConv = { ...conv, lines: filtered };
-            textHiddenRef.current = false;
-            setTextHidden(false);
-            setConversation(cleanConv);
-            setLastConversation(cleanConv);
-            setLineIndex(0);
-          }
-        },
-        onTogglePause: () => callbacksRef.current.onTogglePause?.(),
-        onOpenAtlas: () => callbacksRef.current.onOpenAtlas?.(),
-        onOpenJournal: () => callbacksRef.current.onOpenJournal?.(),
-        onOpenHelp: () => openHelpGuideRef.current?.(),
-        onOpenPuzzleModal: (payload) => setActivePuzzle(payload || null),
-        onSaveCheckpoint: (patch) => callbacksRef.current.onSaveCheckpoint?.(patch),
-        onMissionComplete: (summary) => callbacksRef.current.onMissionComplete?.(summary),
-        onRegionTransition: (info) => callbacksRef.current.onRegionTransition?.(info),
-        onOptionalChallengeComplete: (info) =>
-          callbacksRef.current.onOptionalChallengeComplete?.(info),
-        onMissionFailed: (info) => {
-          voiceManager.stop();
-          setVoicePlaying(false);
-          textHiddenRef.current = false;
-          setTextHidden(false);
-          setConversation(null);
-          setHelpOpen(false);
-          setActivePuzzle(null);
-          setFailedState(info || { reason: "Out of hearts." });
-        },
-        onAchievementUnlocked: (id) => callbacksRef.current.onAchievementUnlocked?.(id),
-      },
+      missionId: initData.missionId,
+      difficultyId: initData.difficulty,
+      entrySpawn: initData.entrySpawn,
+      saveSnapshot: initData.saveData,
+      callbacks: buildSceneCallbacks(),
     });
     sceneRef.current = scene;
     if (sceneRefOut) sceneRefOut.current = scene;
@@ -383,9 +413,44 @@ export default function GameView({
       game.destroy(true);
       gameRef.current = null;
     };
-    // Intentionally reboot Phaser only when missionId, difficulty, or explicit restartSeed changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [missionId, difficulty, restartSeed]);
+  }, []);
+
+  // Fast scene restart when mission, difficulty, or restartSeed changes without destroying Phaser.Game
+  const lastLaunchSigRef = useRef(null);
+  useEffect(() => {
+    const sig = `${missionId}|${difficulty}|${restartSeed}`;
+    if (lastLaunchSigRef.current === null) {
+      lastLaunchSigRef.current = sig;
+      return;
+    }
+    if (lastLaunchSigRef.current === sig) return;
+    lastLaunchSigRef.current = sig;
+
+    voiceManager.stop();
+    setVoicePlaying(false);
+    textHiddenRef.current = false;
+    setTextHidden(false);
+    setConversation(null);
+    setLastConversation(null);
+    setLineIndex(0);
+    setFailedState(null);
+    setHelpOpen(false);
+    setActivePuzzle(null);
+    setSceneLoading(true);
+
+    const scene = sceneRef.current;
+    if (scene?.scene) {
+      scene.scene.restart({
+        missionId,
+        difficultyId: difficulty,
+        entrySpawn,
+        saveSnapshot: saveData,
+        callbacks: buildSceneCallbacks(),
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missionId, difficulty, restartSeed, buildSceneCallbacks]);
 
   useEffect(() => {
     const shouldPause = isPaused || Boolean(failedState) || helpOpen || Boolean(activePuzzle);
@@ -420,7 +485,7 @@ export default function GameView({
       // Immediately strip any currently playing or queued Miko lines
       setConversation((prev) => {
         if (!prev?.lines?.length) return prev;
-        const activeSpeaker = prev.lines[lineIndex]?.speaker;
+        const activeSpeaker = prev.lines[lineIndexRef.current]?.speaker;
         if (activeSpeaker === "Miko") {
           voiceManager.stop();
           setVoicePlaying(false);
@@ -440,7 +505,7 @@ export default function GameView({
         return remaining.length ? { ...prev, lines: remaining } : null;
       });
     }
-  }, [resolvedCompanionMode, companionEnabled, saveData?.settings, lineIndex]);
+  }, [resolvedCompanionMode, companionEnabled, saveData?.settings]);
 
   const handleTriggerAction = (action) => {
     if (action === "hint") {
@@ -630,6 +695,19 @@ export default function GameView({
           onPointerDown={() => containerRef.current?.focus?.({ preventScroll: true })}
           className="w-full h-full outline-none"
         />
+        {sceneLoading && (
+          <div className="absolute inset-0 z-30 bg-[#141E30]/92 flex flex-col items-center justify-center gap-3 pointer-events-auto">
+            <div className="w-10 h-10 rounded-full border-3 border-[#E8B45B]/30 border-t-[#E8B45B] animate-spin" />
+            <div className="text-center px-4">
+              <p className="text-sm sm:text-base font-display text-[#FFE59E] tracking-wide">
+                Preparing Mission {missionMeta.id}: {missionMeta.title}
+              </p>
+              <p className="text-xs text-[#EAD4B0]/80 mt-0.5">
+                Loading area scenery &amp; characters...
+              </p>
+            </div>
+          </div>
+        )}
         <GameplayHUD
           hud={hud}
           conversation={conversation}

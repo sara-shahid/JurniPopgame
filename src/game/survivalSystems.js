@@ -80,6 +80,10 @@ export function buildStealthGuards(scene, cfg) {
       y: startY,
       homeX: startX,
       homeY: startY,
+      avoidOffsetX: 0,
+      avoidOffsetY: 0,
+      sidestepHoldUntil: 0,
+      sidestepSign: scene.guardEntities.length % 2 === 0 ? 1 : -1,
       wpIndex: 0,
       waitUntil: 0,
       angle: typeof g.angle === "number" ? g.angle : 0,
@@ -216,8 +220,10 @@ export function updateStealthGuards(scene, dt, isSneak) {
         g.sprite.setTint(0xd9f5e6);
       }
 
-      const targetX = g.resolved && g.moveAfterResolveX != null ? g.moveAfterResolveX : g.homeX;
-      const targetY = g.resolved && g.moveAfterResolveY != null ? g.moveAfterResolveY : g.homeY;
+      const baseTargetX = g.resolved && g.moveAfterResolveX != null ? g.moveAfterResolveX : g.homeX;
+      const baseTargetY = g.resolved && g.moveAfterResolveY != null ? g.moveAfterResolveY : g.homeY;
+      const targetX = baseTargetX + (g.avoidOffsetX || 0);
+      const targetY = baseTargetY + (g.avoidOffsetY || 0);
       const dHome = Phaser.Math.Distance.Between(g.x, g.y, targetX, targetY);
       let isWalking = false;
       if (dHome > 6) {
@@ -588,8 +594,14 @@ export function buildSurvivalHazards(scene, cfg) {
       if (scene.anims.exists(`${tex}_idle`)) sprite.play(`${tex}_idle`);
       return {
         ...mp,
+        baseX: mp.x1,
+        baseY: mp.y1,
         x: mp.x1,
         y: mp.y1,
+        avoidOffsetX: 0,
+        avoidOffsetY: 0,
+        sidestepHoldUntil: 0,
+        sidestepSign: idx % 2 === 0 ? 1 : -1,
         progress: mp.startProgress ?? (idx * 0.23) % 1,
         dir: 1,
         pauseUntil: 0,
@@ -1018,18 +1030,16 @@ export function updateSurvivalHazards(scene, dt) {
         mp.dir = 1;
         mp.pauseUntil = now + 700;
       }
-      mp.x = Phaser.Math.Linear(mp.x1, mp.x2, mp.progress);
-      mp.y = Phaser.Math.Linear(mp.y1, mp.y2, mp.progress);
+      mp.baseX = Phaser.Math.Linear(mp.x1, mp.x2, mp.progress);
+      mp.baseY = Phaser.Math.Linear(mp.y1, mp.y2, mp.progress);
+    } else if (mp.baseX == null || mp.baseY == null) {
+      mp.baseX = mp.x1;
+      mp.baseY = mp.y1;
     }
+    mp.x = mp.baseX + (mp.avoidOffsetX || 0);
+    mp.y = mp.baseY + (mp.avoidOffsetY || 0);
     mp.sprite.setPosition(mp.x, mp.y);
     mp.sprite.setFlipX((mp.dir > 0 ? mp.x2 - mp.x1 : mp.x1 - mp.x2) < 0);
-    // Gentle non-harmful nudge if bumping a friendly villager
-    const dPed = Phaser.Math.Distance.Between(px, py, mp.x, mp.y);
-    if (dPed < 24 && dPed > 0.1 && scene.jumpZ <= 8) {
-      const away = Phaser.Math.Angle.Between(mp.x, mp.y, px, py);
-      scene.player.x += Math.cos(away) * (24 - dPed) * 0.4;
-      scene.player.y += Math.sin(away) * (24 - dPed) * 0.4;
-    }
   }
 
   for (const th of scene.trafficEntities || []) {
@@ -1587,4 +1597,316 @@ export function getSurvivalHudFields(scene) {
     hasEscort: Boolean(scene.escortEntity && !scene.escortEntity.reachedGoal),
     escortFollowing: Boolean(scene.escortEntity?.following),
   };
+}
+
+function isPersonGroundClear(scene, x, y, ww, wh) {
+  if (x < 40 || x > ww - 40 || y < 40 || y > wh - 40) return false;
+  if (scene.isPositionSolidBlocked?.(x, y, 10, 9)) return false;
+  if (scene.isFootprintWaterBlocked?.(x, y, 9, 8)) return false;
+  return true;
+}
+
+function canPushPlayerStep(scene, x, y, ww, wh) {
+  if (x < 36 || x > ww - 36 || y < 36 || y > wh - 36) return false;
+  if (scene.isPositionSolidBlocked?.(x, y, 11, 10)) return false;
+  if ((!scene.canSwim || scene.ridingBicycle) && scene.isFootprintWaterBlocked?.(x, y, 10, 9)) {
+    return false;
+  }
+  return true;
+}
+
+function tryOffsetPerson(scene, p, dx, dy, ww, wh) {
+  if (Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01) return false;
+  const maxOff = p.maxOffset || 34;
+  let moved = false;
+
+  const tryX = p.x + dx;
+  if (
+    Math.hypot(tryX - p.homeX, p.y - p.homeY) <= maxOff &&
+    isPersonGroundClear(scene, tryX, p.y, ww, wh)
+  ) {
+    p.x = tryX;
+    moved = true;
+  }
+
+  const tryY = p.y + dy;
+  if (
+    Math.hypot(p.x - p.homeX, tryY - p.homeY) <= maxOff &&
+    isPersonGroundClear(scene, p.x, tryY, ww, wh)
+  ) {
+    p.y = tryY;
+    moved = true;
+  }
+
+  return moved;
+}
+
+export function updatePeoplePhysicsAndAvoidance(scene, dt) {
+  if (!scene?.player || scene.hasFailed || scene.isFinishing) return;
+  const ww = scene.levelCfg?.worldWidth || 2560;
+  const wh = scene.levelCfg?.worldHeight || 1760;
+  const now = scene.time?.now || 0;
+  const mvx = scene.moveVel?.x || 0;
+  const mvy = scene.moveVel?.y || 0;
+  const playerCanCollide = !scene.isGrappling && !scene.isDashing && (scene.jumpZ || 0) <= 12;
+
+  const people = [];
+
+  for (const n of scene.npcEntities || []) {
+    if (!n?.sprite?.visible) continue;
+    const homeX = n.homeX ?? n.x ?? n.sprite.x;
+    const homeY = n.homeY ?? n.y ?? n.sprite.y;
+    people.push({
+      kind: "npc",
+      ref: n,
+      x: n.sprite.x,
+      y: n.sprite.y,
+      homeX,
+      homeY,
+      maxOffset: 34,
+      canSidestep: true,
+      returnSpeed: 32,
+      minPlayerDist: 25,
+      yieldWeight: 0.65,
+      isConversing: Boolean(
+        scene.activeConversationSpeaker &&
+          n.name &&
+          String(n.name).toLowerCase().includes(String(scene.activeConversationSpeaker).toLowerCase())
+      ),
+    });
+  }
+
+  for (const g of scene.guardEntities || []) {
+    if (!g?.sprite?.visible) continue;
+    const baseX = g.resolved && g.moveAfterResolveX != null ? g.moveAfterResolveX : g.homeX ?? g.x;
+    const baseY = g.resolved && g.moveAfterResolveY != null ? g.moveAfterResolveY : g.homeY ?? g.y;
+    const isHelpfulOrResolved =
+      g.role === "helpful" || (g.resolved && (g.role === "concerned" || g.role === "social"));
+    const isMovingPatrol = (g.waypoints?.length || 0) > 1 && !g.resolved;
+    people.push({
+      kind: "guard",
+      ref: g,
+      x: g.x,
+      y: g.y,
+      homeX: baseX,
+      homeY: baseY,
+      maxOffset: 32,
+      canSidestep: isHelpfulOrResolved && !isMovingPatrol,
+      returnSpeed: isHelpfulOrResolved && !isMovingPatrol ? 30 : 0,
+      minPlayerDist: g.role === "hostile" ? 21 : 26,
+      yieldWeight: g.role === "hostile" ? 0.15 : isMovingPatrol ? 0.45 : 0.65,
+      isHostile: g.role === "hostile",
+      isConversing: false,
+    });
+  }
+
+  for (const mp of scene.marketPedestrians || []) {
+    if (!mp?.sprite?.visible) continue;
+    const baseX = mp.baseX ?? mp.x;
+    const baseY = mp.baseY ?? mp.y;
+    people.push({
+      kind: "ped",
+      ref: mp,
+      x: mp.x,
+      y: mp.y,
+      homeX: baseX,
+      homeY: baseY,
+      maxOffset: 34,
+      canSidestep: true,
+      returnSpeed: 38,
+      minPlayerDist: 25,
+      yieldWeight: 0.9,
+      isConversing: false,
+    });
+  }
+
+  if (scene.escortEntity && !scene.escortEntity.reachedGoal && scene.escortEntity.sprite?.visible) {
+    const es = scene.escortEntity;
+    people.push({
+      kind: "escort",
+      ref: es,
+      x: es.x,
+      y: es.y,
+      homeX: es.x,
+      homeY: es.y,
+      maxOffset: 28,
+      canSidestep: !es.following,
+      returnSpeed: 0,
+      minPlayerDist: 25,
+      yieldWeight: es.following ? 0.5 : 0.7,
+      isConversing: false,
+    });
+  }
+
+  if (!people.length) return;
+
+  // 1. Player <-> Person gentle resistance & polite sidestepping
+  let px = scene.player.x;
+  let py = scene.player.y;
+
+  for (const p of people) {
+    const adx = Math.abs(px - p.x);
+    const ady = Math.abs(py - p.y);
+    if (adx > 84 && ady > 84) {
+      // Far from player -> gently drift back toward home/path if previously displaced
+      if (p.returnSpeed > 0 && now >= (p.ref.sidestepHoldUntil || 0)) {
+        const rx = p.homeX - p.x;
+        const ry = p.homeY - p.y;
+        const rDist = Math.hypot(rx, ry);
+        if (rDist > 1.5) {
+          const step = Math.min(p.returnSpeed * dt, rDist);
+          tryOffsetPerson(scene, p, (rx / rDist) * step, (ry / rDist) * step, ww, wh);
+        }
+      }
+      continue;
+    }
+
+    const dx = px - p.x;
+    const dy = py - p.y;
+    const dist = Math.hypot(dx, dy);
+
+    // Polite sidestep when player approaches closely
+    if (playerCanCollide && p.canSidestep && !p.isConversing && dist < 39 && dist > 0.05) {
+      const awayX = -dx / dist;
+      const awayY = -dy / dist;
+      const sign = p.ref.sidestepSign || 1;
+      const perpX = -awayY * sign;
+      const perpY = awayX * sign;
+
+      // Blend radial-away + lateral sidestep so person steps cleanly beside the path
+      const dirX = awayX * 0.42 + perpX * 0.85;
+      const dirY = awayY * 0.42 + perpY * 0.85;
+      const dLen = Math.hypot(dirX, dirY) || 1;
+      const stepMag = Math.min(92 * dt, (39 - dist) * 0.72 + 1.15);
+
+      let stepped = tryOffsetPerson(scene, p, (dirX / dLen) * stepMag, (dirY / dLen) * stepMag, ww, wh);
+      if (!stepped) {
+        p.ref.sidestepSign = -sign;
+        const altDirX = awayX * 0.42 - perpX * 0.85;
+        const altDirY = awayY * 0.42 - perpY * 0.85;
+        const altLen = Math.hypot(altDirX, altDirY) || 1;
+        stepped = tryOffsetPerson(scene, p, (altDirX / altLen) * stepMag, (altDirY / altLen) * stepMag, ww, wh);
+      }
+      if (stepped) {
+        p.ref.sidestepHoldUntil = now + 820;
+      }
+    } else if (dist > 66 && p.returnSpeed > 0 && now >= (p.ref.sidestepHoldUntil || 0)) {
+      const rx = p.homeX - p.x;
+      const ry = p.homeY - p.y;
+      const rDist = Math.hypot(rx, ry);
+      if (rDist > 1.5) {
+        const step = Math.min(p.returnSpeed * dt, rDist);
+        tryOffsetPerson(scene, p, (rx / rDist) * step, (ry / rDist) * step, ww, wh);
+      }
+    }
+
+    // Gentle physical resistance + smooth tangential glide around person
+    if (playerCanCollide) {
+      const ndx = px - p.x;
+      const ndy = py - p.y;
+      const ndist = Math.hypot(ndx, ndy);
+      if (ndist < p.minPlayerDist) {
+        const pen = p.minPlayerDist - ndist;
+        const nx = ndist > 0.05 ? ndx / ndist : 0;
+        const ny = ndist > 0.05 ? ndy / ndist : 1;
+        const tangX = -ny;
+        const tangY = nx;
+        const moveDotTang = mvx * tangX + mvy * tangY;
+        const tangPush = Math.abs(moveDotTang) > 8 ? Math.sign(moveDotTang) * 0.42 : 0;
+
+        const pushMag = Math.min(pen * 0.65 + 0.55, 5.2);
+        const pushX = (nx + tangX * tangPush) * pushMag;
+        const pushY = (ny + tangY * tangPush) * pushMag;
+
+        if (canPushPlayerStep(scene, px + pushX, py, ww, wh)) {
+          px += pushX;
+        }
+        if (canPushPlayerStep(scene, px, py + pushY, ww, wh)) {
+          py += pushY;
+        }
+      }
+    }
+  }
+
+  if (px !== scene.player.x || py !== scene.player.y) {
+    const shiftX = px - scene.player.x;
+    const shiftY = py - scene.player.y;
+    scene.player.x = px;
+    scene.player.y = py;
+    if (scene.player.body?.position) {
+      scene.player.body.position.x += shiftX;
+      scene.player.body.position.y += shiftY;
+    }
+  }
+
+  // 2. Person <-> Person avoidance (prevents walking straight through each other)
+  const minPersonSep = 25;
+  for (let i = 0; i < people.length; i++) {
+    const a = people[i];
+    for (let j = i + 1; j < people.length; j++) {
+      const b = people[j];
+      if (Math.abs(a.x - b.x) >= minPersonSep || Math.abs(a.y - b.y) >= minPersonSep) continue;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist >= minPersonSep) continue;
+
+      const pen = minPersonSep - dist;
+      const nx = dist > 0.05 ? dx / dist : 1;
+      const ny = dist > 0.05 ? dy / dist : 0;
+      const perpX = -ny * (a.ref.sidestepSign || 1);
+      const perpY = nx * (a.ref.sidestepSign || 1);
+
+      const sepX = nx * 0.78 + perpX * 0.35;
+      const sepY = ny * 0.78 + perpY * 0.35;
+      const sLen = Math.hypot(sepX, sepY) || 1;
+      const ux = sepX / sLen;
+      const uy = sepY / sLen;
+
+      const totalW = Math.max(0.05, a.yieldWeight + b.yieldWeight);
+      const aShare = a.yieldWeight / totalW;
+      const bShare = b.yieldWeight / totalW;
+      const push = Math.min(pen * 0.55 + 0.5, 4.0);
+
+      if (aShare > 0.05) {
+        const movedA = tryOffsetPerson(scene, a, -ux * push * aShare, -uy * push * aShare, ww, wh);
+        if (movedA) a.ref.sidestepHoldUntil = now + 500;
+      }
+      if (bShare > 0.05) {
+        const movedB = tryOffsetPerson(scene, b, ux * push * bShare, uy * push * bShare, ww, wh);
+        if (movedB) b.ref.sidestepHoldUntil = now + 500;
+      }
+    }
+  }
+
+  // 3. Synchronize displaced positions cleanly back to sprites/entities
+  for (const p of people) {
+    if (p.kind === "npc") {
+      p.ref.avoidOffsetX = p.x - p.homeX;
+      p.ref.avoidOffsetY = p.y - p.homeY;
+      p.ref.sprite.setPosition(p.x, p.y);
+    } else if (p.kind === "guard") {
+      p.ref.x = p.x;
+      p.ref.y = p.y;
+      if (p.ref.role === "concerned" || p.ref.role === "social") {
+        p.ref.avoidOffsetX = p.x - p.homeX;
+        p.ref.avoidOffsetY = p.y - p.homeY;
+      }
+      p.ref.sprite.setPosition(p.x, p.y);
+      if (p.ref.alertBadge?.visible) {
+        p.ref.alertBadge.setPosition(p.x, p.y - 32);
+      }
+    } else if (p.kind === "ped") {
+      p.ref.avoidOffsetX = p.x - p.homeX;
+      p.ref.avoidOffsetY = p.y - p.homeY;
+      p.ref.x = p.x;
+      p.ref.y = p.y;
+      p.ref.sprite.setPosition(p.x, p.y);
+    } else if (p.kind === "escort") {
+      p.ref.x = p.x;
+      p.ref.y = p.y;
+      p.ref.sprite.setPosition(p.x, p.y);
+      p.ref.badge?.setPosition(p.x, p.y - 34);
+    }
+  }
 }
